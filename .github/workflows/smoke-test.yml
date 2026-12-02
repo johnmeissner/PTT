@@ -7,6 +7,9 @@ name: Emulator smoke test
 on:
   workflow_dispatch:
 
+permissions:
+  contents: write   # the reused build workflow declares it (it never releases here)
+
 jobs:
   build:
     uses: ./.github/workflows/build.yml
