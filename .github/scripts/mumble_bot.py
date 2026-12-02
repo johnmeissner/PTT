@@ -19,8 +19,8 @@ PORT = int(os.environ.get("MUMBLE_PORT", "64738"))  # read at import
 CHANNELS = ["Local", "Radio", "Trunk"]
 
 
-def connect(user, password=""):
-    m = pymumble.Mumble(HOST, user, port=PORT, password=password, reconnect=False)
+def connect(user, password="", debug=False):
+    m = pymumble.Mumble(HOST, user, port=PORT, password=password, reconnect=False, debug=debug)
     m.set_receive_sound(False)
     m.start()
     m.is_ready()
@@ -46,6 +46,7 @@ def describe(m):
     me = m.users.myself
     ch = m.channels[me["channel_id"]]["name"] if "channel_id" in me else "root"
     flags = {k: me.get(k) for k in ("mute", "deaf", "suppress", "self_mute", "self_deaf") if k in me}
+    print("raw user state:", {k: v for k, v in me.items() if k not in ("texture", "comment")}, flush=True)
     print("me:", me["name"], "in", ch, flags, "codec opus:", getattr(m.sound_output, "encoder", None) is not None,
           flush=True)
 
@@ -68,7 +69,7 @@ def listen(channel, seconds):
 
 
 def talk(channel, seconds):
-    m = connect("Dispatch")
+    m = connect("Dispatch", debug=os.environ.get("BOT_DEBUG") == "1")
     m.channels.find_by_name(channel).move_in()
     time.sleep(1.5)
     describe(m)

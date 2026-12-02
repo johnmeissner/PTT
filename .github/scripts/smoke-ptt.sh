@@ -116,7 +116,7 @@ rx_test() {
   python3 .github/scripts/mumble_bot.py listen Local 12 > "$OUT/listen-$label.txt" 2>&1 &
   local MON=$!
   sleep 2
-  python3 .github/scripts/mumble_bot.py talk Local 5 > "$OUT/bot-$label.txt" 2>&1 &
+  BOT_DEBUG=1 python3 .github/scripts/mumble_bot.py talk Local 5 > "$OUT/bot-$label.txt" 2>&1 &
   local BOT=$!
   local seen=no
   for i in $(seq 1 14); do
@@ -125,7 +125,8 @@ rx_test() {
   done
   [ "$seen" = yes ] || shot 4-receiving-$label
   wait $BOT; wait $MON
-  echo "--- talker bot ($label):"; cat "$OUT/bot-$label.txt"
+  echo "--- talker bot ($label):"; grep -v "audio packet to send" "$OUT/bot-$label.txt" | grep -vi "ping" | tail -25
+  echo "audio packets sent: $(grep -c 'audio packet to send' "$OUT/bot-$label.txt")"
   echo "--- monitor bot ($label):"; cat "$OUT/listen-$label.txt"
   grep -q "Dispatch" "$OUT/listen-$label.txt" && pass "[$label] bot-to-bot audio works" || fail "[$label] monitor didn't hear Dispatch"
   [ "$seen" = yes ] && pass "[$label] current talker shows Dispatch" || fail "[$label] current talker not shown (lcdTalker '$(idtext rx-$label lcdTalker)')"
