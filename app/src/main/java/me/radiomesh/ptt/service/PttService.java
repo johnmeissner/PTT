@@ -213,6 +213,7 @@ public class PttService extends HumlaService implements SharedPreferences.OnShar
             mPendingUntrusted = null;
             mLastError = null;
             Prefs.get(this).edit().putLong(Prefs.LAST_SERVER_ID, id).apply();
+            rememberAppliedAudioPrefs();
         }
         return super.onStartCommand(intent, flags, startId);
     }
@@ -690,6 +691,39 @@ public class PttService extends HumlaService implements SharedPreferences.OnShar
 
     // ------------------------------------------------------------------ preferences
 
+    private static final String[] AUDIO_KEYS = {Prefs.HALF_DUPLEX, Prefs.PREPROCESSOR,
+            Prefs.INPUT_VOLUME, Prefs.INPUT_BITRATE, Prefs.FRAMES_PER_PACKET, Prefs.AUTO_RECONNECT};
+    /** Values last handed to Humla, so re-saving the same value doesn't reload audio. */
+    private final java.util.Map<String, Object> mApplied = new java.util.HashMap<>();
+
+    private Object audioPrefValue(String key) {
+        switch (key) {
+            case Prefs.HALF_DUPLEX:
+                return Prefs.bool(this, key, false);
+            case Prefs.PREPROCESSOR:
+            case Prefs.AUTO_RECONNECT:
+                return Prefs.bool(this, key, true);
+            case Prefs.INPUT_VOLUME:
+                return Prefs.integer(this, key, 100);
+            case Prefs.INPUT_BITRATE:
+                return Prefs.integer(this, key, 40000);
+            case Prefs.FRAMES_PER_PACKET:
+                try {
+                    return Integer.parseInt(Prefs.string(this, key, "2"));
+                } catch (NumberFormatException e) {
+                    return 2;
+                }
+            default:
+                return null;
+        }
+    }
+
+    /** Called when connecting: these are the values the connect intent carried. */
+    private void rememberAppliedAudioPrefs() {
+        mApplied.clear();
+        for (String k : AUDIO_KEYS) mApplied.put(k, audioPrefValue(k));
+    }
+
     @Override
     public void onSharedPreferenceChanged(SharedPreferences prefs, String key) {
         if (key == null) return;
@@ -697,29 +731,29 @@ public class PttService extends HumlaService implements SharedPreferences.OnShar
             mBluetooth.reconfigure();
             return;
         }
+        Object value = audioPrefValue(key);
+        if (value == null || value.equals(mApplied.get(key))) return;
+        mApplied.put(key, value);
         Bundle extras = new Bundle();
         switch (key) {
             case Prefs.HALF_DUPLEX:
                 extras.putInt(EXTRAS_TRANSMIT_MODE, Constants.TRANSMIT_PUSH_TO_TALK);
-                extras.putBoolean(EXTRAS_HALF_DUPLEX, Prefs.bool(this, key, false));
+                extras.putBoolean(EXTRAS_HALF_DUPLEX, (Boolean) value);
                 break;
             case Prefs.PREPROCESSOR:
-                extras.putBoolean(EXTRAS_ENABLE_PREPROCESSOR, Prefs.bool(this, key, true));
+                extras.putBoolean(EXTRAS_ENABLE_PREPROCESSOR, (Boolean) value);
                 break;
             case Prefs.INPUT_VOLUME:
-                extras.putFloat(EXTRAS_AMPLITUDE_BOOST, Prefs.integer(this, key, 100) / 100f);
+                extras.putFloat(EXTRAS_AMPLITUDE_BOOST, (Integer) value / 100f);
                 break;
             case Prefs.INPUT_BITRATE:
-                extras.putInt(EXTRAS_INPUT_QUALITY, Prefs.integer(this, key, 40000));
+                extras.putInt(EXTRAS_INPUT_QUALITY, (Integer) value);
                 break;
             case Prefs.FRAMES_PER_PACKET:
-                try {
-                    extras.putInt(EXTRAS_FRAMES_PER_PACKET, Integer.parseInt(Prefs.string(this, key, "2")));
-                } catch (NumberFormatException ignored) {
-                }
+                extras.putInt(EXTRAS_FRAMES_PER_PACKET, (Integer) value);
                 break;
             case Prefs.AUTO_RECONNECT:
-                extras.putBoolean(EXTRAS_AUTO_RECONNECT, Prefs.bool(this, key, true));
+                extras.putBoolean(EXTRAS_AUTO_RECONNECT, (Boolean) value);
                 break;
             default:
                 return;

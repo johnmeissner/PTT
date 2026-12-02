@@ -3,6 +3,7 @@
 
   mumble_bot.py setup              -> as SuperUser, create channels Local, Radio, Trunk
   mumble_bot.py talk <channel> <s> -> as "Dispatch", join <channel>, send <s> seconds of tone
+  mumble_bot.py listen <channel> <s> -> as "Monitor", join <channel>, report who it heard
 """
 import math
 import os
@@ -11,6 +12,7 @@ import sys
 import time
 
 import pymumble_py3 as pymumble
+from pymumble_py3.constants import PYMUMBLE_CLBK_SOUNDRECEIVED
 
 HOST = os.environ.get("MUMBLE_HOST", "127.0.0.1")
 PORT = int(os.environ.get("MUMBLE_PORT", "64738"))
@@ -40,10 +42,36 @@ def setup():
     m.stop()
 
 
+def describe(m):
+    me = m.users.myself
+    ch = m.channels[me["channel_id"]]["name"] if "channel_id" in me else "root"
+    flags = {k: me.get(k) for k in ("mute", "deaf", "suppress", "self_mute", "self_deaf") if k in me}
+    print("me:", me["name"], "in", ch, flags, "codec opus:", getattr(m.sound_output, "encoder", None) is not None,
+          flush=True)
+
+
+def listen(channel, seconds):
+    m = connect("Monitor")
+    m.set_receive_sound(True)
+    heard = {}
+
+    def on_sound(user, chunk):
+        heard[user["name"]] = heard.get(user["name"], 0) + 1
+
+    m.callbacks.set_callback(PYMUMBLE_CLBK_SOUNDRECEIVED, on_sound)
+    m.channels.find_by_name(channel).move_in()
+    time.sleep(1.0)
+    describe(m)
+    time.sleep(seconds)
+    print("heard:", heard, flush=True)
+    m.stop()
+
+
 def talk(channel, seconds):
     m = connect("Dispatch")
     m.channels.find_by_name(channel).move_in()
     time.sleep(1.5)
+    describe(m)
     rate = 48000
     frames = []
     for i in range(int(rate * seconds)):
@@ -63,5 +91,7 @@ def talk(channel, seconds):
 if __name__ == "__main__":
     if sys.argv[1] == "setup":
         setup()
+    elif sys.argv[1] == "listen":
+        listen(sys.argv[2], float(sys.argv[3]))
     else:
         talk(sys.argv[2], float(sys.argv[3]))

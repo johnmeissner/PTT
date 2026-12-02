@@ -83,7 +83,10 @@ for tg in Local Radio Trunk; do grep -q "text=\"$tg\"" "$OUT/online.xml" && pass
 tap online "Local"; sleep 3; dump local; shot 2-local
 [ "$(idtext local lcdTalkgroup)" = "Local" ] && pass "joined Local" || fail "LCD talkgroup is '$(idtext local lcdTalkgroup)'"
 
-# Hold PTT
+# Hold PTT (a monitor bot in Local reports whether the server delivered our audio)
+python3 .github/scripts/mumble_bot.py listen Local 9 > "$OUT/listen.txt" 2>&1 &
+LISTEN=$!
+sleep 4
 c=$(center local ptt)
 if [ -n "$c" ]; then
   adb shell input motionevent DOWN $c; sleep 2.5; dump tx; shot 3-transmitting
@@ -93,6 +96,8 @@ if [ -n "$c" ]; then
 else
   fail "PTT button not found"
 fi
+wait $LISTEN; echo "--- monitor bot:"; cat "$OUT/listen.txt"
+grep -q "Unit 7" "$OUT/listen.txt" && pass "server received our transmission" || fail "monitor bot heard nothing from Unit 7"
 
 # Someone else talks in Local
 python3 .github/scripts/mumble_bot.py talk Local 5 > "$OUT/bot.txt" 2>&1 &
@@ -103,7 +108,7 @@ for i in $(seq 1 14); do
   if [ "$(idtext rx lcdTalker)" = "Dispatch" ]; then seen=yes; shot 4-receiving; break; fi
 done
 [ "$seen" = yes ] && pass "current talker shows Dispatch" || { shot 4-receiving; fail "current talker not shown (lcdTalker '$(idtext rx lcdTalker)')"; }
-wait $BOT; cat "$OUT/bot.txt"
+wait $BOT; echo "--- talker bot:"; cat "$OUT/bot.txt"
 sleep 2; dump last; shot 5-last-talker
 idtext last lcdLast | grep -q "Dispatch" && pass "last talker shows Dispatch" || fail "last talker '$(idtext last lcdLast)'"
 
