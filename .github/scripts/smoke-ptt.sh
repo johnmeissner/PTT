@@ -99,18 +99,40 @@ fi
 wait $LISTEN; echo "--- monitor bot:"; cat "$OUT/listen.txt"
 grep -q "Unit 7" "$OUT/listen.txt" && pass "server received our transmission" || fail "monitor bot heard nothing from Unit 7"
 
-# Someone else talks in Local
-python3 .github/scripts/mumble_bot.py talk Local 5 > "$OUT/bot.txt" 2>&1 &
-BOT=$!
-seen=no
-for i in $(seq 1 14); do
-  sleep 0.7; dump rx
-  if [ "$(idtext rx lcdTalker)" = "Dispatch" ]; then seen=yes; shot 4-receiving; break; fi
-done
-[ "$seen" = yes ] && pass "current talker shows Dispatch" || { shot 4-receiving; fail "current talker not shown (lcdTalker '$(idtext rx lcdTalker)')"; }
-wait $BOT; echo "--- talker bot:"; cat "$OUT/bot.txt"
-sleep 2; dump last; shot 5-last-talker
-idtext last lcdLast | grep -q "Dispatch" && pass "last talker shows Dispatch" || fail "last talker '$(idtext last lcdLast)'"
+# Someone else talks in Local. $1 = label. A monitor bot listens too (bot-to-bot sanity check).
+rx_test() {
+  local label=$1
+  python3 .github/scripts/mumble_bot.py listen Local 12 > "$OUT/listen-$label.txt" 2>&1 &
+  local MON=$!
+  sleep 2
+  python3 .github/scripts/mumble_bot.py talk Local 5 > "$OUT/bot-$label.txt" 2>&1 &
+  local BOT=$!
+  local seen=no
+  for i in $(seq 1 14); do
+    sleep 0.7; dump rx-$label
+    if [ "$(idtext rx-$label lcdTalker)" = "Dispatch" ]; then seen=yes; shot 4-receiving-$label; break; fi
+  done
+  [ "$seen" = yes ] || shot 4-receiving-$label
+  wait $BOT; wait $MON
+  echo "--- talker bot ($label):"; cat "$OUT/bot-$label.txt"
+  echo "--- monitor bot ($label):"; cat "$OUT/listen-$label.txt"
+  grep -q "Dispatch" "$OUT/listen-$label.txt" && pass "[$label] bot-to-bot audio works" || fail "[$label] monitor didn't hear Dispatch"
+  [ "$seen" = yes ] && pass "[$label] current talker shows Dispatch" || fail "[$label] current talker not shown (lcdTalker '$(idtext rx-$label lcdTalker)')"
+  sleep 2; dump last-$label; shot 5-last-talker-$label
+  idtext last-$label lcdLast | grep -q "Dispatch" && pass "[$label] last talker shows Dispatch" || fail "[$label] last talker '$(idtext last-$label lcdLast)'"
+}
+rx_test udp
+
+# Same over TCP only (rules out UDP being dropped by the emulator/Docker NAT in CI).
+adb shell am force-stop $PKG; sleep 1
+adb pull $DIR/${PKG}_preferences.xml "$OUT/prefs-now.xml" >/dev/null
+sed -i 's#</map>#    <boolean name="forceTcp" value="true" />\n</map>#' "$OUT/prefs-now.xml"
+adb push "$OUT/prefs-now.xml" $DIR/${PKG}_preferences.xml >/dev/null
+adb shell "chown \$(stat -c %u:%g /data/data/$PKG) $DIR/*.xml && chmod 660 $DIR/*.xml && restorecon -R $DIR"
+adb shell am start -W -n $PKG/me.radiomesh.ptt.ui.MainActivity >/dev/null
+for i in $(seq 1 20); do sleep 2; dump tcp; grep -q "Online" "$OUT/tcp.xml" && break; done
+[ "$(idtext tcp lcdTalkgroup)" = "Local" ] && pass "rejoined last talkgroup (Local) after restart" || fail "after restart talkgroup is '$(idtext tcp lcdTalkgroup)'"
+rx_test tcp
 
 # Rotate for a landscape screenshot, then back
 adb shell settings put system accelerometer_rotation 0
