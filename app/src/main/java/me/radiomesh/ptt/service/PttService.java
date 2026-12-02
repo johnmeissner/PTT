@@ -312,7 +312,7 @@ public class PttService extends HumlaService implements SharedPreferences.OnShar
         };
         ContextCompat.registerReceiver(this, mRestrictionsReceiver,
                 new IntentFilter(Intent.ACTION_APPLICATION_RESTRICTIONS_CHANGED),
-                ContextCompat.RECEIVER_NOT_EXPORTED);
+                ContextCompat.RECEIVER_EXPORTED); // protected system broadcast
     }
 
     @Override

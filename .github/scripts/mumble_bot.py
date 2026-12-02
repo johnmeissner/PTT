@@ -72,6 +72,10 @@ def talk(channel, seconds):
     m = connect("Dispatch", debug=os.environ.get("BOT_DEBUG") == "1")
     m.channels.find_by_name(channel).move_in()
     time.sleep(1.5)
+    # pymumble's encoder otherwise runs at Opus' maximum (~1.3 kB per 20 ms), which the server
+    # drops as over its bandwidth limit.
+    m.set_bandwidth(40000)
+    m.sound_output.encoder.bitrate = 24000
     describe(m)
     rate = 48000
     frames = []

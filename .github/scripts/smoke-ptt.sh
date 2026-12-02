@@ -133,19 +133,25 @@ rx_test() {
   sleep 2; dump last-$label; shot 5-last-talker-$label
   idtext last-$label lcdLast | grep -q "Dispatch" && pass "[$label] last talker shows Dispatch" || fail "[$label] last talker '$(idtext last-$label lcdLast)'"
 }
-# Switch to the 1.4 server through the Servers menu (also tests switching servers).
-export MUMBLE_PORT=64739
-dump menu; tap menu "Servers" || { tap menu "More options"; sleep 1; dump menu; tap menu "Servers"; }
-sleep 2; dump servers; shot 4a-servers; tapc servers "CI Mumble 14"
-switched=no
-for i in $(seq 1 25); do
-  sleep 2; dump switch
-  tap switch "Trust and connect" && sleep 2
-  grep -q "Online" "$OUT/switch.xml" && grep -q "CI Mumble 14" "$OUT/switch.xml" && { switched=yes; break; }
-done
-[ "$switched" = yes ] && pass "switched to second server" || fail "did not switch to the second server"
+# Switch servers through the Servers menu: to the second server and back again.
+# $1 = text that identifies the list entry, $2 = expected toolbar title
+switch_to() {
+  dump menu; tap menu "Servers" || { tap menu "More options"; sleep 1; dump menu; tap menu "Servers"; }
+  sleep 2; dump servers; tapc servers "$1"
+  local ok=no
+  for i in $(seq 1 25); do
+    sleep 2; dump switch
+    tap switch "Trust and connect" && sleep 2
+    grep -q "Online" "$OUT/switch.xml" && grep -q "text=\"$2\"" "$OUT/switch.xml" && { ok=yes; break; }
+  done
+  [ "$ok" = yes ] && pass "switched to $2" || fail "did not switch to $2"
+}
+switch_to "10.0.2.2:64739" "CI Mumble 14"; shot 4a-second-server
 tap switch "Local"; sleep 3; dump local14
 [ "$(idtext local14 lcdTalkgroup)" = "Local" ] && pass "joined Local on second server" || fail "LCD talkgroup '$(idtext local14 lcdTalkgroup)' on second server"
+switch_to "CI Mumble"$'\n'"10.0.2.2" "CI Mumble"
+sleep 2; dump back
+[ "$(idtext back lcdTalkgroup)" = "Local" ] && pass "back on first server, rejoined Local" || fail "after switching back talkgroup is '$(idtext back lcdTalkgroup)'"
 rx_test udp
 
 # Same over TCP only (rules out UDP being dropped by the emulator/Docker NAT in CI).

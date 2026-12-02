@@ -26,7 +26,7 @@ jobs:
         ports:
           - 64738:64738/tcp
           - 64738:64738/udp
-      # pymumble (the test's talking bot) isn't heard by 1.5+ servers, so receiving is tested here.
+      # Second server (older Mumble) for the server-switching test.
       mumble14:
         image: mumblevoip/mumble-server:v1.4.287
         env:

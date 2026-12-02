@@ -166,7 +166,7 @@ public class MainActivity extends AppCompatActivity implements PttService.Listen
 
         ContextCompat.registerReceiver(this, mRestrictionsReceiver,
                 new IntentFilter(Intent.ACTION_APPLICATION_RESTRICTIONS_CHANGED),
-                ContextCompat.RECEIVER_NOT_EXPORTED);
+                ContextCompat.RECEIVER_EXPORTED); // protected system broadcast
         bindService(new Intent(this, PttService.class), mConnection, BIND_AUTO_CREATE);
         requestNeededPermissions();
     }
