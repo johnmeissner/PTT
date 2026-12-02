@@ -20,7 +20,7 @@
         <item name="subtitleTextColor">@color/textMuted</item>
     </style>
 
-    <style name="Ptt.SectionLabel">
+    <style name="Ptt.SectionLabel" parent="">
         <item name="android:textSize">12sp</item>
         <item name="android:textStyle">bold</item>
         <item name="android:letterSpacing">0.14</item>
@@ -28,7 +28,7 @@
         <item name="android:textAllCaps">true</item>
     </style>
 
-    <style name="Ptt.Badge">
+    <style name="Ptt.Badge" parent="">
         <item name="android:textSize">12sp</item>
         <item name="android:textStyle">bold</item>
         <item name="android:letterSpacing">0.1</item>
