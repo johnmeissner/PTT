@@ -27,8 +27,8 @@ XML
 cat > "$OUT/servers.xml" <<XML
 <?xml version='1.0' encoding='utf-8' standalone='yes' ?>
 <map>
-    <string name="user_servers">[{&quot;id&quot;:1,&quot;name&quot;:&quot;CI Mumble&quot;,&quot;host&quot;:&quot;10.0.2.2&quot;,&quot;port&quot;:64738,&quot;username&quot;:&quot;&quot;,&quot;password&quot;:&quot;&quot;}]</string>
-    <long name="next_id" value="2" />
+    <string name="user_servers">[{&quot;id&quot;:1,&quot;name&quot;:&quot;CI Mumble&quot;,&quot;host&quot;:&quot;10.0.2.2&quot;,&quot;port&quot;:64738,&quot;username&quot;:&quot;&quot;,&quot;password&quot;:&quot;&quot;},{&quot;id&quot;:2,&quot;name&quot;:&quot;CI Mumble 14&quot;,&quot;host&quot;:&quot;10.0.2.2&quot;,&quot;port&quot;:64739,&quot;username&quot;:&quot;&quot;,&quot;password&quot;:&quot;&quot;}]</string>
+    <long name="next_id" value="3" />
 </map>
 XML
 adb push "$OUT/prefs.xml" $DIR/${PKG}_preferences.xml >/dev/null
@@ -63,6 +63,17 @@ sys.exit(1)
 PY
 }
 tap() { local c; c=$(center "$1" "$2") && { echo "tap $2 @ $c"; adb shell input tap $c; }; }
+# tap the first node whose text contains $2
+tapc() { local c; c=$(python3 - "$OUT/$1.xml" "$2" <<'PY'
+import sys, re, xml.etree.ElementTree as ET
+try: r=ET.parse(sys.argv[1]).getroot()
+except Exception: sys.exit(1)
+for n in r.iter('node'):
+    if sys.argv[2].lower() in (n.get('text') or '').lower():
+        x1,y1,x2,y2=map(int,re.findall(r'\d+',n.get('bounds'))); print((x1+x2)//2,(y1+y2)//2); sys.exit(0)
+sys.exit(1)
+PY
+) && { echo "tap ~$2 @ $c"; adb shell input tap $c; }; }
 
 adb shell am start -W -n $PKG/me.radiomesh.ptt.ui.MainActivity
 online=no
@@ -121,6 +132,19 @@ rx_test() {
   sleep 2; dump last-$label; shot 5-last-talker-$label
   idtext last-$label lcdLast | grep -q "Dispatch" && pass "[$label] last talker shows Dispatch" || fail "[$label] last talker '$(idtext last-$label lcdLast)'"
 }
+# Switch to the 1.4 server through the Servers menu (also tests switching servers).
+export MUMBLE_PORT=64739
+dump menu; tap menu "Servers" || { tap menu "More options"; sleep 1; dump menu; tap menu "Servers"; }
+sleep 2; dump servers; shot 4a-servers; tapc servers "CI Mumble 14"
+switched=no
+for i in $(seq 1 25); do
+  sleep 2; dump switch
+  tap switch "Trust and connect" && sleep 2
+  grep -q "Online" "$OUT/switch.xml" && grep -q "CI Mumble 14" "$OUT/switch.xml" && { switched=yes; break; }
+done
+[ "$switched" = yes ] && pass "switched to second server" || fail "did not switch to the second server"
+tap switch "Local"; sleep 3; dump local14
+[ "$(idtext local14 lcdTalkgroup)" = "Local" ] && pass "joined Local on second server" || fail "LCD talkgroup '$(idtext local14 lcdTalkgroup)' on second server"
 rx_test udp
 
 # Same over TCP only (rules out UDP being dropped by the emulator/Docker NAT in CI).

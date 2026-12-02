@@ -15,7 +15,7 @@ import pymumble_py3 as pymumble
 from pymumble_py3.constants import PYMUMBLE_CLBK_SOUNDRECEIVED
 
 HOST = os.environ.get("MUMBLE_HOST", "127.0.0.1")
-PORT = int(os.environ.get("MUMBLE_PORT", "64738"))
+PORT = int(os.environ.get("MUMBLE_PORT", "64738"))  # read at import
 CHANNELS = ["Local", "Radio", "Trunk"]
 
 

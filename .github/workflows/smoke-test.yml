@@ -26,6 +26,14 @@ jobs:
         ports:
           - 64738:64738/tcp
           - 64738:64738/udp
+      # pymumble (the test's talking bot) isn't heard by 1.5+ servers, so receiving is tested here.
+      mumble14:
+        image: mumblevoip/mumble-server:v1.4.287
+        env:
+          MUMBLE_SUPERUSER_PASSWORD: ci-superuser
+        ports:
+          - 64739:64738/tcp
+          - 64739:64738/udp
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -42,7 +50,9 @@ jobs:
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq libopus0 >/dev/null
           pip install -q pymumble==1.6.1   # pins protobuf 3.12.2 + opuslib
-          for i in $(seq 1 20); do python .github/scripts/mumble_bot.py setup && break; sleep 3; done
+          for port in 64738 64739; do
+            for i in $(seq 1 20); do MUMBLE_PORT=$port python .github/scripts/mumble_bot.py setup && break; sleep 3; done
+          done
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
