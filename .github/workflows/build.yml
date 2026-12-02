@@ -166,5 +166,13 @@ jobs:
           if gh release view "$tag" >/dev/null 2>&1; then
             echo "Release $tag already exists"; exit 0
           fi
-          gh release create "$tag" out/*.apk --target "$GITHUB_SHA" \
-            --title "Radiomesh PTT $VERSION" --notes-file notes.md --latest
+          # Retry: the releases API occasionally returns a transient 403/5xx.
+          for attempt in 1 2 3 4 5; do
+            if gh release create "$tag" out/*.apk --target "$GITHUB_SHA" \
+                 --title "Radiomesh PTT $VERSION" --notes-file notes.md --latest; then
+              exit 0
+            fi
+            gh release view "$tag" >/dev/null 2>&1 && exit 0
+            echo "Attempt $attempt failed; retrying in $((attempt * 15))s"; sleep $((attempt * 15))
+          done
+          exit 1

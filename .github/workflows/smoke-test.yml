@@ -38,9 +38,10 @@ jobs:
       - name: Mumble bot + talkgroups
         env:
           MUMBLE_SUPERUSER_PASSWORD: ci-superuser
+          PROTOCOL_BUFFERS_PYTHON_IMPLEMENTATION: python
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq libopus0 >/dev/null
-          pip install -q pymumble==1.6.1 'protobuf==3.20.3' opuslib
+          pip install -q pymumble==1.6.1   # pins protobuf 3.12.2 + opuslib
           for i in $(seq 1 20); do python .github/scripts/mumble_bot.py setup && break; sleep 3; done
       - name: Enable KVM
         run: |
@@ -50,6 +51,7 @@ jobs:
         uses: reactivecircus/android-emulator-runner@v2
         env:
           MUMBLE_SUPERUSER_PASSWORD: ci-superuser
+          PROTOCOL_BUFFERS_PYTHON_IMPLEMENTATION: python
         with:
           api-level: 34
           target: google_apis
