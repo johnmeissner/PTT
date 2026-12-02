@@ -1,0 +1,133 @@
+#!/bin/bash
+# Emulator smoke test for Radiomesh PTT against a real Mumble server (service container).
+# Produces screenshots + UI dumps in smoke-out/ and fails on crashes or missing behaviour.
+set -u
+PKG=me.radiomesh.ptt.mdm
+OUT=smoke-out
+mkdir -p "$OUT"
+APK=$(find apk -name '*.apk' | head -1)
+echo "APK: $APK"
+adb install -r -g "$APK" || exit 1
+FAILS=0
+fail() { echo "FAIL: $*" | tee -a "$OUT/result.txt"; FAILS=$((FAILS+1)); }
+pass() { echo "PASS: $*" | tee -a "$OUT/result.txt"; }
+
+# Pre-seed a user server + name (as root; the app has never run yet).
+adb root >/dev/null 2>&1; sleep 3; adb wait-for-device
+DIR=/data/data/$PKG/shared_prefs
+adb shell "mkdir -p $DIR"
+cat > "$OUT/prefs.xml" <<XML
+<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map>
+    <string name="defaultUsername">Unit 7</string>
+    <boolean name="name_confirmed" value="true" />
+    <long name="last_server_id" value="1" />
+</map>
+XML
+cat > "$OUT/servers.xml" <<XML
+<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map>
+    <string name="user_servers">[{&quot;id&quot;:1,&quot;name&quot;:&quot;CI Mumble&quot;,&quot;host&quot;:&quot;10.0.2.2&quot;,&quot;port&quot;:64738,&quot;username&quot;:&quot;&quot;,&quot;password&quot;:&quot;&quot;}]</string>
+    <long name="next_id" value="2" />
+</map>
+XML
+adb push "$OUT/prefs.xml" $DIR/${PKG}_preferences.xml >/dev/null
+adb push "$OUT/servers.xml" $DIR/servers.xml >/dev/null
+adb shell "chown -R \$(stat -c %u:%g /data/data/$PKG) $DIR && chmod 771 $DIR && chmod 660 $DIR/*.xml && restorecon -R $DIR"
+adb shell pm grant $PKG android.permission.RECORD_AUDIO
+adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS 2>/dev/null
+adb logcat -c
+
+dump() { adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml "$OUT/$1.xml" >/dev/null 2>&1; }
+shot() { adb exec-out screencap -p > "$OUT/$1.png" 2>/dev/null; }
+# text of view with resource id
+idtext() { python3 - "$OUT/$1.xml" "$PKG:id/$2" <<'PY'
+import sys, xml.etree.ElementTree as ET
+try: r=ET.parse(sys.argv[1]).getroot()
+except Exception: sys.exit(0)
+for n in r.iter('node'):
+    if n.get('resource-id')==sys.argv[2]: print(n.get('text') or ''); break
+PY
+}
+# center of a node by text or resource id
+center() { python3 - "$OUT/$1.xml" "$2" <<'PY'
+import sys, re, xml.etree.ElementTree as ET
+try: r=ET.parse(sys.argv[1]).getroot()
+except Exception: sys.exit(1)
+want=sys.argv[2].lower()
+for n in r.iter('node'):
+    t=(n.get('text') or n.get('content-desc') or '').strip().lower()
+    if t==want or n.get('resource-id','').lower().endswith(':id/'+want):
+        x1,y1,x2,y2=map(int,re.findall(r'\d+',n.get('bounds'))); print((x1+x2)//2,(y1+y2)//2); sys.exit(0)
+sys.exit(1)
+PY
+}
+tap() { local c; c=$(center "$1" "$2") && { echo "tap $2 @ $c"; adb shell input tap $c; }; }
+
+adb shell am start -W -n $PKG/me.radiomesh.ptt.ui.MainActivity
+online=no
+for i in $(seq 1 30); do
+  sleep 2
+  dump step
+  for t in "Trust and connect" "Allow" "While using the app"; do tap step "$t" && sleep 2; done
+  if ! adb shell pidof $PKG >/dev/null; then fail "process died (step $i)"; break; fi
+  grep -q "Online" "$OUT/step.xml" && { online=yes; break; }
+done
+sleep 2; dump online; shot 1-online
+[ "$online" = yes ] && pass "connected (Online)" || fail "did not reach Online"
+
+# Talkgroups listed?
+for tg in Local Radio Trunk; do grep -q "text=\"$tg\"" "$OUT/online.xml" && pass "talkgroup $tg listed" || fail "talkgroup $tg missing"; done
+
+# Switch to Local
+tap online "Local"; sleep 3; dump local; shot 2-local
+[ "$(idtext local lcdTalkgroup)" = "Local" ] && pass "joined Local" || fail "LCD talkgroup is '$(idtext local lcdTalkgroup)'"
+
+# Hold PTT
+c=$(center local ptt)
+if [ -n "$c" ]; then
+  adb shell input motionevent DOWN $c; sleep 2.5; dump tx; shot 3-transmitting
+  adb shell input motionevent UP $c; sleep 1.5; dump after-tx
+  [ "$(idtext tx lcdState)" = "TX" ] && pass "PTT transmits (TX shown)" || fail "TX not shown while PTT held (state '$(idtext tx lcdState)')"
+  [ "$(idtext after-tx lcdState)" != "TX" ] && pass "PTT release stops TX" || fail "still TX after release"
+else
+  fail "PTT button not found"
+fi
+
+# Someone else talks in Local
+python3 .github/scripts/mumble_bot.py talk Local 5 > "$OUT/bot.txt" 2>&1 &
+BOT=$!
+seen=no
+for i in $(seq 1 14); do
+  sleep 0.7; dump rx
+  if [ "$(idtext rx lcdTalker)" = "Dispatch" ]; then seen=yes; shot 4-receiving; break; fi
+done
+[ "$seen" = yes ] && pass "current talker shows Dispatch" || { shot 4-receiving; fail "current talker not shown (lcdTalker '$(idtext rx lcdTalker)')"; }
+wait $BOT; cat "$OUT/bot.txt"
+sleep 2; dump last; shot 5-last-talker
+idtext last lcdLast | grep -q "Dispatch" && pass "last talker shows Dispatch" || fail "last talker '$(idtext last lcdLast)'"
+
+# Rotate for a landscape screenshot, then back
+adb shell settings put system accelerometer_rotation 0
+adb shell settings put system user_rotation 1; sleep 3; shot 6-landscape
+adb shell settings put system user_rotation 0; sleep 2
+
+# Settings screen renders
+adb shell am start -n $PKG/me.radiomesh.ptt.ui.SettingsActivity >/dev/null; sleep 3; shot 7-settings
+adb shell input keyevent KEYCODE_BACK; sleep 1
+
+adb logcat -d > "$OUT/logcat.txt"
+adb logcat -d -b crash > "$OUT/crash.txt"
+if grep -q "FATAL EXCEPTION" "$OUT/logcat.txt" "$OUT/crash.txt"; then fail "crash in logcat"; fi
+{
+  echo "## Smoke test"
+  echo '```'; cat "$OUT/result.txt"; echo '```'
+  if grep -q "FATAL EXCEPTION" "$OUT/logcat.txt" "$OUT/crash.txt"; then
+    echo "### Crash"; echo '```'; grep -h -A40 "FATAL EXCEPTION" "$OUT/crash.txt" "$OUT/logcat.txt" | head -80; echo '```'
+  fi
+  echo "### App log (tail)"; echo '```'
+  grep -E "PttService|Humla|BluetoothPtt|ManagedConfig|ClientCertificate|AndroidRuntime" "$OUT/logcat.txt" | tail -60
+  echo '```'
+} >> "${GITHUB_STEP_SUMMARY:-/dev/stdout}"
+echo "failures: $FAILS"
+exit $FAILS

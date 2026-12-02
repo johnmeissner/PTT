@@ -371,11 +371,13 @@ public class PttService extends HumlaService implements SharedPreferences.OnShar
             return out;
         }
         List<? extends IChannel> subs = root.getSubchannels();
-        if (subs == null || subs.isEmpty()) {
+        IChannel current = sessionChannel();
+        // The root channel is usually just a lobby: list it only if it's all there is, or if
+        // that's where we are (so the active talkgroup is always visible).
+        if (subs == null || subs.isEmpty() || (current != null && current.getId() == root.getId())) {
             out.add(new Talkgroup(root.getId(), displayName(root), "", 0));
-        } else {
-            flatten(root, 0, out);
         }
+        if (subs != null && !subs.isEmpty()) flatten(root, 0, out);
         return out;
     }
 

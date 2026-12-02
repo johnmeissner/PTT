@@ -9,6 +9,7 @@ on:
     tags-ignore: ['**']
   pull_request:
   workflow_dispatch:
+  workflow_call:   # used by smoke-test.yml (never publishes a release)
 
 permissions:
   contents: write
@@ -120,7 +121,7 @@ jobs:
 
   release:
     needs: build
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && needs.build.outputs.signed == 'true'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.build.outputs.signed == 'true'
     runs-on: ubuntu-latest
     concurrency:
       group: release
