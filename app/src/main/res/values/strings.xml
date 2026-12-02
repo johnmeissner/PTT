@@ -1,0 +1,184 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Radiomesh PTT</string>
+
+    <!-- Main screen -->
+    <string name="talkgroups">Talkgroups</string>
+    <string name="connect">Connect</string>
+    <string name="disconnect">Disconnect</string>
+    <string name="settings">Settings</string>
+    <string name="stateOnline">Online</string>
+    <string name="stateConnecting">Connecting…</string>
+    <string name="stateReconnecting">Reconnecting…</string>
+    <string name="stateOffline">Offline</string>
+    <string name="emptyOffline">Offline. Tap to connect.</string>
+    <string name="emptyError">Offline: %1$s\n\nTap to try again.</string>
+    <string name="emptyReconnecting">Connection lost: %1$s\nRetrying… tap to retry now.</string>
+    <string name="emptyNoTalkgroups">No talkgroups on this server.</string>
+    <string name="badgeTx">TX</string>
+    <string name="badgeRx">RX</string>
+    <string name="badgeActive">On</string>
+    <string name="lcdTalking">Talking now</string>
+    <string name="lcdTalkingMany">Talking now (%1$d)</string>
+    <string name="lcdTransmitting">You are transmitting</string>
+    <string name="lcdNobody">Channel clear</string>
+    <string name="lcdLast">Last: %1$s · %2$s (%3$s)</string>
+    <string name="lcdLastNone">Last: —</string>
+    <string name="pttHold">PUSH TO TALK</string>
+    <string name="pttTalking">TALKING</string>
+    <string name="pttReceiving">RECEIVING</string>
+    <string name="pttOffline">OFFLINE</string>
+    <string name="needMic">Microphone permission is needed to talk.</string>
+    <string name="nameTitle">Your name</string>
+    <string name="nameMessage">Shown to others when you talk.</string>
+    <string name="txTimeout">Transmit time limit reached</string>
+    <string name="permissionDenied">Permission denied</string>
+    <string name="cannotStartInBackground">Open the app to connect.</string>
+
+    <!-- Certificates -->
+    <string name="certTitle">Untrusted server</string>
+    <string name="certInfo">The server\'s certificate isn\'t signed by a trusted authority.\n\nSubject:\n%1$s\n\nValid until:\n%2$s\n\nSHA-256:\n%3$s\n\nTrust it only if you recognise this server.</string>
+    <string name="certTrust">Trust and connect</string>
+
+    <!-- Servers -->
+    <string name="serversTitle">Servers</string>
+    <string name="serversEmpty">No servers yet. Add one to get started.</string>
+    <string name="serversEmptyManaged">No servers have been assigned to this device yet. Contact your administrator.</string>
+    <string name="serverAdd">Add server</string>
+    <string name="serverEdit">Edit server</string>
+    <string name="serverDelete">Delete</string>
+    <string name="serverSaveConnect">Save &amp; connect</string>
+    <string name="serverName">Name (optional)</string>
+    <string name="serverHost">Address, e.g. mumble.example.com</string>
+    <string name="serverPort">Port (default 64738)</string>
+    <string name="serverUsername">Username (optional)</string>
+    <string name="serverPassword">Server password (optional)</string>
+    <string name="serverHostRequired">Enter the server address</string>
+    <string name="serverPortInvalid">Port must be 1–65535</string>
+
+    <!-- Notifications -->
+    <string name="channelConnection">Connection</string>
+    <string name="channelStartup">Startup</string>
+    <string name="notifOnTalkgroup">On %1$s</string>
+    <string name="notifReceiving">%1$s is talking</string>
+    <string name="notifTransmitting">Transmitting</string>
+    <string name="bootNotificationTitle">Radiomesh PTT is ready</string>
+    <string name="bootNotificationText">Tap to start and connect</string>
+
+    <!-- Settings -->
+    <string name="managedByOrg">Set by your organization</string>
+    <string name="catGeneral">General</string>
+    <string name="catPtt">Push-to-talk</string>
+    <string name="catBluetooth">Bluetooth speaker mic</string>
+    <string name="catAudio">Audio</string>
+    <string name="catAdvanced">Advanced</string>
+    <string name="prefUsername">Your name</string>
+    <string name="prefAutoConnectLast">Connect automatically</string>
+    <string name="prefAutoConnectLastSum">Reconnect to the last server when the app opens</string>
+    <string name="prefAutoReconnect">Reconnect after connection loss</string>
+    <string name="prefKeepScreenOn">Keep screen on while connected</string>
+    <string name="prefStartOnBoot">Start at boot</string>
+    <string name="prefStartOnBootSum">Open the app after the phone starts or the app updates</string>
+    <string name="prefForceTcp">TCP only</string>
+    <string name="prefForceTcpSum">Send voice over TCP instead of UDP (for restrictive networks)</string>
+    <string name="prefToggle">Toggle mode</string>
+    <string name="prefToggleSum">Press once to start talking, again to stop</string>
+    <string name="talkKey">Hardware PTT key</string>
+    <string name="talkKeyPress">Press the button you want to use for push-to-talk.</string>
+    <string name="talkKeyClear">Clear</string>
+    <string name="talkKeyNone">None</string>
+    <string name="prefTxTones">Talk-permit tones</string>
+    <string name="prefTxTonesSum">Beep when you start and stop transmitting</string>
+    <string name="prefRxTones">Incoming tones</string>
+    <string name="prefRxTonesSum">Beep when someone starts and finishes talking</string>
+    <string name="prefVibrate">Vibrate on PTT</string>
+    <string name="prefTxTimeout">Transmit time limit</string>
+    <string name="prefBleEnabled">Use speaker mic / PTT button</string>
+    <string name="prefBleEnabledSum">BTECH BS-22, Inrico B01/B02, PTT-Z01 and other Zello-compatible devices</string>
+    <string name="prefBleName">Device names</string>
+    <string name="blePttLearn">Learn PTT button</string>
+    <string name="bleLearnSumNone">Not needed for BS-22, Inrico and Zello-style buttons. Use it only if PTT does nothing.</string>
+    <string name="bleLearnSumHold">Learned: hold to talk</string>
+    <string name="bleLearnSumToggle">Learned: press to start / stop</string>
+    <string name="bleForget">Forget learned button</string>
+    <string name="bleForgotten">Using built-in device profiles</string>
+    <string name="prefBtAutoSco">Use Bluetooth headset audio</string>
+    <string name="prefBtAutoScoSum">Play and record through the paired speaker mic (pair it with \"Phone calls\" on)</string>
+    <string name="prefBtScoOnDemand">Open headset audio only when needed</string>
+    <string name="prefBtScoOnDemandSum">Saves battery; the first second of each message may be cut</string>
+    <string name="prefMediaButton">Headset button is PTT</string>
+    <string name="prefMediaButtonSum">Play/pause/call button on a headset, also with the screen off</string>
+    <string name="prefMediaButtonMode">Headset button mode</string>
+    <string name="prefInputVolume">Microphone volume (%)</string>
+    <string name="prefBitrate">Voice quality</string>
+    <string name="prefFrames">Packet size</string>
+    <string name="prefPreprocessor">Noise suppression</string>
+    <string name="prefHalfDuplex">Mute speaker while talking</string>
+    <string name="prefClearTrust">Forget trusted server certificates</string>
+    <string name="trustCleared">Trusted certificates cleared</string>
+    <string name="about">About</string>
+    <string name="aboutSummary">Version %1$s (%2$s)\nMumble push-to-talk client. GPLv3. Uses the Humla library.</string>
+    <string name="overlayTitle">Allow starting at boot</string>
+    <string name="overlayMessage">Android only lets the app open itself after boot if it may \"Display over other apps\". Without it you\'ll get a notification to tap instead.</string>
+    <string name="overlayGrant">Open settings</string>
+
+    <!-- Bluetooth (ported from the Radio app) -->
+    <string name="save">Save</string>
+    <string name="btNoHeadsetAudio">No Bluetooth headset audio found. Pair the speaker mic in Android\'s Bluetooth settings with \"Phone calls\" turned on.</string>
+    <string name="blePttLearnTitle">Learn PTT button</string>
+    <string name="blePttLearnConnecting">Turn the speaker mic on. Connecting…</string>
+    <string name="blePttLearnWait">Connected. Wait a moment, don\'t press anything…</string>
+    <string name="blePttLearnPress">Press and HOLD the PTT button</string>
+    <string name="blePttLearnRelease">Now release the PTT button</string>
+    <string name="blePttLearnDone">Got it. Tap Save.</string>
+    <string name="blePttLearnPressOnly">Only a press was detected. Saving will make each press start/stop talking.</string>
+    <string name="blePttLearnRetry">Retry</string>
+    <string name="blePttLearnSaved">PTT button saved</string>
+
+    <string-array name="txTimeoutEntries">
+        <item>Off</item>
+        <item>30 seconds</item>
+        <item>1 minute</item>
+        <item>2 minutes</item>
+        <item>5 minutes</item>
+    </string-array>
+    <string-array name="txTimeoutValues" translatable="false">
+        <item>0</item>
+        <item>30</item>
+        <item>60</item>
+        <item>120</item>
+        <item>300</item>
+    </string-array>
+    <string-array name="mediaModeEntries">
+        <item>Press to start / stop</item>
+        <item>Hold to talk</item>
+    </string-array>
+    <string-array name="mediaModeValues" translatable="false">
+        <item>toggle</item>
+        <item>hold</item>
+    </string-array>
+    <string-array name="bitrateEntries">
+        <item>Low (16 kbit/s)</item>
+        <item>Medium (24 kbit/s)</item>
+        <item>Standard (40 kbit/s)</item>
+        <item>High (64 kbit/s)</item>
+    </string-array>
+    <string-array name="bitrateValues" translatable="false">
+        <item>16000</item>
+        <item>24000</item>
+        <item>40000</item>
+        <item>64000</item>
+    </string-array>
+    <string-array name="framesEntries">
+        <item>10 ms</item>
+        <item>20 ms</item>
+        <item>40 ms</item>
+        <item>60 ms</item>
+    </string-array>
+    <string-array name="framesValues" translatable="false">
+        <item>1</item>
+        <item>2</item>
+        <item>4</item>
+        <item>6</item>
+    </string-array>
+</resources>

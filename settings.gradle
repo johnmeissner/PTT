@@ -1,0 +1,4 @@
+// Radiomesh PTT: a push-to-talk radio app for Mumble servers.
+// libraries/humla is the Mumble protocol/audio library (git submodule, GPLv3).
+rootProject.name = 'RadiomeshPTT'
+include ':libraries:humla', ':app'

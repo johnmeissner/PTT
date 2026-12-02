@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="r_managed_servers_title">Servers</string>
+    <string name="r_managed_servers_desc">Mumble servers pushed to the device, with password and talkgroups. Read-only on the device.</string>
+    <string name="r_server_title">Server</string>
+    <string name="rs_key_title">Key</string>
+    <string name="rs_key_desc">Stable ID for this entry. Defaults to host:port.</string>
+    <string name="rs_name_title">Name</string>
+    <string name="rs_host_title">Host</string>
+    <string name="rs_host_desc">Hostname or IP address (required).</string>
+    <string name="rs_port_title">Port</string>
+    <string name="rs_username_title">Username</string>
+    <string name="rs_username_desc">Empty = the app\'s user name.</string>
+    <string name="rs_password_title">Server password</string>
+    <string name="rs_talkgroups_title">Talkgroups</string>
+    <string name="rs_talkgroups_desc">Channel names or paths separated by ; — shown in this order. Empty = all channels.</string>
+    <string name="rs_default_channel_title">Default talkgroup</string>
+    <string name="rs_default_channel_desc">Joined on first connect.</string>
+    <string name="rs_auto_connect_title">Connect automatically</string>
+    <string name="rs_auto_connect_desc">Connect to this server when the app starts.</string>
+    <string name="r_allow_user_servers_title">Allow user servers</string>
+    <string name="r_allow_user_servers_desc">If off, only the servers above are shown and the user can\'t add their own.</string>
+    <string name="r_lock_managed_settings_title">Lock managed settings</string>
+    <string name="r_lock_managed_settings_desc">Grey out settings that are set by this policy.</string>
+    <string name="r_hide_settings_title">Hide settings screen</string>
+    <string name="r_hide_settings_desc">Remove the Settings button from the app.</string>
+    <string name="r_defaultUsername_title">User name</string>
+    <string name="r_defaultUsername_desc">Name shown to others. Empty = the user chooses.</string>
+    <string name="r_auto_connect_last_title">Reconnect to last server at start</string>
+    <string name="r_auto_connect_last_desc">Used when no server has auto_connect.</string>
+    <string name="r_autoReconnect_title">Reconnect after connection loss</string>
+    <string name="r_stay_awake_title">Keep screen on while connected</string>
+    <string name="r_start_on_boot_title">Start at boot</string>
+    <string name="r_start_on_boot_desc">Open the app after boot and after app updates (needs Display over other apps on Android 10+).</string>
+    <string name="r_forceTcp_title">TCP only</string>
+    <string name="r_forceTcp_desc">Send voice over TCP instead of UDP.</string>
+    <string name="r_togglePtt_title">Toggle PTT</string>
+    <string name="r_togglePtt_desc">Press once to start talking, again to stop.</string>
+    <string name="r_talkKey_title">Hardware PTT keycode</string>
+    <string name="r_talkKey_desc">Android KeyEvent keycode of a hardware PTT key, -1 = none.</string>
+    <string name="r_tx_tones_title">Talk-permit tones</string>
+    <string name="r_rx_tones_title">Incoming tones</string>
+    <string name="r_ptt_vibrate_title">Vibrate on PTT</string>
+    <string name="r_tx_timeout_title">Transmit time limit (seconds)</string>
+    <string name="r_tx_timeout_desc">0 = no limit.</string>
+    <string name="r_half_duplex_title">Mute speaker while talking</string>
+    <string name="r_input_bitrate_title">Opus bitrate (bit/s)</string>
+    <string name="r_input_bitrate_desc">8000 to 96000.</string>
+    <string name="r_audio_per_packet_title">Packet size</string>
+    <string name="r_preprocessor_enabled_title">Noise suppression</string>
+    <string name="r_inputVolume_title">Microphone volume (%)</string>
+    <string name="r_inputVolume_desc">0 to 200.</string>
+    <string name="r_bt_auto_sco_title">Use Bluetooth headset audio</string>
+    <string name="r_bt_auto_sco_desc">Play and record through a paired Bluetooth speaker mic.</string>
+    <string name="r_bt_sco_on_demand_title">Open headset audio only while talking</string>
+    <string name="r_bt_media_button_ptt_title">Headset button is PTT</string>
+    <string name="r_bt_media_button_mode_title">Headset button mode</string>
+    <string name="r_ble_ptt_enabled_title">Bluetooth speaker mic / PTT button</string>
+    <string name="r_ble_ptt_enabled_desc">BTECH BS-22, Inrico B01/B02, PTT-Z01 and other Zello-compatible devices.</string>
+    <string name="r_ble_ptt_device_name_title">Speaker mic device names</string>
+    <string name="r_ble_ptt_device_name_desc">Semicolon-separated name substrings.</string>
+    <string name="r_ble_ptt_characteristic_title">Learned PTT characteristic UUID</string>
+    <string name="r_ble_ptt_characteristic_desc">Empty = built-in profiles.</string>
+    <string name="r_ble_ptt_press_value_title">Learned PTT press value (hex)</string>
+    <string name="r_ble_ptt_release_value_title">Learned PTT release value (hex)</string>
+    <string name="r_ble_ptt_release_value_desc">Empty = each press toggles.</string>
+    <string-array name="r_audio_per_packet_entries"><item>10 ms</item><item>20 ms</item><item>40 ms</item><item>60 ms</item></string-array>
+    <string-array name="r_audio_per_packet_values" translatable="false"><item>1</item><item>2</item><item>4</item><item>6</item></string-array>
+    <string-array name="r_bt_media_button_mode_entries"><item>Press to start / stop</item><item>Hold to talk</item></string-array>
+    <string-array name="r_bt_media_button_mode_values" translatable="false"><item>toggle</item><item>hold</item></string-array>
+</resources>

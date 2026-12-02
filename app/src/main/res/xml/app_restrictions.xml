@@ -1,0 +1,219 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- MDM managed configuration schema. Keep in sync with ManagedConfig.java and MDM.md. -->
+<restrictions xmlns:android="http://schemas.android.com/apk/res/android">
+    <restriction
+        android:key="managed_servers"
+        android:restrictionType="bundle_array"
+        android:title="@string/r_managed_servers_title"
+        android:description="@string/r_managed_servers_desc">
+        <restriction
+            android:key="managed_server"
+            android:restrictionType="bundle"
+            android:title="@string/r_server_title">
+            <restriction
+                android:key="key"
+                android:restrictionType="string"
+                android:title="@string/rs_key_title"
+                android:description="@string/rs_key_desc" />
+            <restriction
+                android:key="name"
+                android:restrictionType="string"
+                android:title="@string/rs_name_title" />
+            <restriction
+                android:key="host"
+                android:restrictionType="string"
+                android:title="@string/rs_host_title"
+                android:description="@string/rs_host_desc" />
+            <restriction
+                android:key="port"
+                android:restrictionType="integer"
+                android:title="@string/rs_port_title" />
+            <restriction
+                android:key="username"
+                android:restrictionType="string"
+                android:title="@string/rs_username_title"
+                android:description="@string/rs_username_desc" />
+            <restriction
+                android:key="password"
+                android:restrictionType="string"
+                android:title="@string/rs_password_title" />
+            <restriction
+                android:key="talkgroups"
+                android:restrictionType="string"
+                android:title="@string/rs_talkgroups_title"
+                android:description="@string/rs_talkgroups_desc" />
+            <restriction
+                android:key="default_channel"
+                android:restrictionType="string"
+                android:title="@string/rs_default_channel_title"
+                android:description="@string/rs_default_channel_desc" />
+            <restriction
+                android:key="auto_connect"
+                android:restrictionType="bool"
+                android:title="@string/rs_auto_connect_title"
+                android:description="@string/rs_auto_connect_desc" />
+        </restriction>
+    </restriction>
+    <restriction
+        android:key="allow_user_servers"
+        android:restrictionType="bool"
+        android:title="@string/r_allow_user_servers_title"
+        android:description="@string/r_allow_user_servers_desc"
+        android:defaultValue="true" />
+    <restriction
+        android:key="lock_managed_settings"
+        android:restrictionType="bool"
+        android:title="@string/r_lock_managed_settings_title"
+        android:description="@string/r_lock_managed_settings_desc"
+        android:defaultValue="true" />
+    <restriction
+        android:key="hide_settings"
+        android:restrictionType="bool"
+        android:title="@string/r_hide_settings_title"
+        android:description="@string/r_hide_settings_desc"
+        android:defaultValue="false" />
+    <restriction
+        android:key="defaultUsername"
+        android:restrictionType="string"
+        android:title="@string/r_defaultUsername_title"
+        android:description="@string/r_defaultUsername_desc" />
+    <restriction
+        android:key="auto_connect_last"
+        android:restrictionType="bool"
+        android:title="@string/r_auto_connect_last_title"
+        android:description="@string/r_auto_connect_last_desc"
+        android:defaultValue="true" />
+    <restriction
+        android:key="autoReconnect"
+        android:restrictionType="bool"
+        android:title="@string/r_autoReconnect_title"
+        android:defaultValue="true" />
+    <restriction
+        android:key="stay_awake"
+        android:restrictionType="bool"
+        android:title="@string/r_stay_awake_title"
+        android:defaultValue="false" />
+    <restriction
+        android:key="start_on_boot"
+        android:restrictionType="bool"
+        android:title="@string/r_start_on_boot_title"
+        android:description="@string/r_start_on_boot_desc"
+        android:defaultValue="false" />
+    <restriction
+        android:key="forceTcp"
+        android:restrictionType="bool"
+        android:title="@string/r_forceTcp_title"
+        android:description="@string/r_forceTcp_desc"
+        android:defaultValue="false" />
+    <restriction
+        android:key="togglePtt"
+        android:restrictionType="bool"
+        android:title="@string/r_togglePtt_title"
+        android:description="@string/r_togglePtt_desc"
+        android:defaultValue="false" />
+    <restriction
+        android:key="talkKey"
+        android:restrictionType="integer"
+        android:title="@string/r_talkKey_title"
+        android:description="@string/r_talkKey_desc"
+        android:defaultValue="-1" />
+    <restriction
+        android:key="tx_tones"
+        android:restrictionType="bool"
+        android:title="@string/r_tx_tones_title"
+        android:defaultValue="true" />
+    <restriction
+        android:key="rx_tones"
+        android:restrictionType="bool"
+        android:title="@string/r_rx_tones_title"
+        android:defaultValue="true" />
+    <restriction
+        android:key="ptt_vibrate"
+        android:restrictionType="bool"
+        android:title="@string/r_ptt_vibrate_title"
+        android:defaultValue="true" />
+    <restriction
+        android:key="tx_timeout"
+        android:restrictionType="integer"
+        android:title="@string/r_tx_timeout_title"
+        android:description="@string/r_tx_timeout_desc"
+        android:defaultValue="0" />
+    <restriction
+        android:key="half_duplex"
+        android:restrictionType="bool"
+        android:title="@string/r_half_duplex_title"
+        android:defaultValue="false" />
+    <restriction
+        android:key="input_bitrate"
+        android:restrictionType="integer"
+        android:title="@string/r_input_bitrate_title"
+        android:description="@string/r_input_bitrate_desc"
+        android:defaultValue="40000" />
+    <restriction
+        android:key="audio_per_packet"
+        android:restrictionType="choice"
+        android:title="@string/r_audio_per_packet_title"
+        android:entries="@array/r_audio_per_packet_entries"
+        android:entryValues="@array/r_audio_per_packet_values"
+        android:defaultValue="2" />
+    <restriction
+        android:key="preprocessor_enabled"
+        android:restrictionType="bool"
+        android:title="@string/r_preprocessor_enabled_title"
+        android:defaultValue="true" />
+    <restriction
+        android:key="inputVolume"
+        android:restrictionType="integer"
+        android:title="@string/r_inputVolume_title"
+        android:description="@string/r_inputVolume_desc"
+        android:defaultValue="100" />
+    <restriction
+        android:key="bt_auto_sco"
+        android:restrictionType="bool"
+        android:title="@string/r_bt_auto_sco_title"
+        android:description="@string/r_bt_auto_sco_desc"
+        android:defaultValue="false" />
+    <restriction
+        android:key="bt_sco_on_demand"
+        android:restrictionType="bool"
+        android:title="@string/r_bt_sco_on_demand_title"
+        android:defaultValue="false" />
+    <restriction
+        android:key="bt_media_button_ptt"
+        android:restrictionType="bool"
+        android:title="@string/r_bt_media_button_ptt_title"
+        android:defaultValue="false" />
+    <restriction
+        android:key="bt_media_button_mode"
+        android:restrictionType="choice"
+        android:title="@string/r_bt_media_button_mode_title"
+        android:entries="@array/r_bt_media_button_mode_entries"
+        android:entryValues="@array/r_bt_media_button_mode_values"
+        android:defaultValue="toggle" />
+    <restriction
+        android:key="ble_ptt_enabled"
+        android:restrictionType="bool"
+        android:title="@string/r_ble_ptt_enabled_title"
+        android:description="@string/r_ble_ptt_enabled_desc"
+        android:defaultValue="false" />
+    <restriction
+        android:key="ble_ptt_device_name"
+        android:restrictionType="string"
+        android:title="@string/r_ble_ptt_device_name_title"
+        android:description="@string/r_ble_ptt_device_name_desc"
+        android:defaultValue="BS-22;B01;B02PTT;PTT-" />
+    <restriction
+        android:key="ble_ptt_characteristic"
+        android:restrictionType="string"
+        android:title="@string/r_ble_ptt_characteristic_title"
+        android:description="@string/r_ble_ptt_characteristic_desc" />
+    <restriction
+        android:key="ble_ptt_press_value"
+        android:restrictionType="string"
+        android:title="@string/r_ble_ptt_press_value_title" />
+    <restriction
+        android:key="ble_ptt_release_value"
+        android:restrictionType="string"
+        android:title="@string/r_ble_ptt_release_value_title"
+        android:description="@string/r_ble_ptt_release_value_desc" />
+</restrictions>

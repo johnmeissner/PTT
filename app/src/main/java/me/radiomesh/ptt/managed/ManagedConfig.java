@@ -1,0 +1,270 @@
+/*
+ * Radiomesh PTT
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ */
+
+package me.radiomesh.ptt.managed;
+
+import android.content.Context;
+import android.content.RestrictionsManager;
+import android.content.SharedPreferences;
+import android.os.Bundle;
+import android.os.Parcelable;
+import android.text.TextUtils;
+import android.util.Log;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+
+import me.radiomesh.ptt.Prefs;
+import me.radiomesh.ptt.server.ServerEntry;
+
+/**
+ * Android Enterprise managed configuration ("MDM app restrictions").
+ *
+ * <ul>
+ *   <li>{@code managed_servers}: servers with password, talkgroup list, default talkgroup and
+ *       auto-connect. Read live from the policy; never stored or editable on the device.</li>
+ *   <li>Every app setting: restriction key = preference key. Only keys present in the policy
+ *       are applied; {@code lock_managed_settings} greys them out in Settings.</li>
+ * </ul>
+ * The schema is res/xml/app_restrictions.xml. Keys are compatible with the Radio (Mumla fork)
+ * app, so its policies can be reused.
+ */
+public final class ManagedConfig {
+    private static final String TAG = "ManagedConfig";
+
+    public static final String KEY_SERVERS = "managed_servers";
+    public static final String KEY_ALLOW_USER_SERVERS = "allow_user_servers";
+    public static final String KEY_LOCK_SETTINGS = "lock_managed_settings";
+    public static final String KEY_HIDE_SETTINGS = "hide_settings";
+
+    private static final String PREFS = "managed_state";
+    private static final String PREF_MANAGED_KEYS = "managed_keys";
+
+    private enum Type {BOOL, INT, STRING}
+
+    private static final class Spec {
+        final Type type;
+        final int min, max;
+        final List<String> choices;
+        /** Store ints as strings (for ListPreference/EditTextPreference-backed settings). */
+        final boolean intAsString;
+
+        Spec(Type type, int min, int max, List<String> choices, boolean intAsString) {
+            this.type = type;
+            this.min = min;
+            this.max = max;
+            this.choices = choices;
+            this.intAsString = intAsString;
+        }
+    }
+
+    private static final Map<String, Spec> SPECS = new LinkedHashMap<>();
+
+    private static void bool(String k) {
+        SPECS.put(k, new Spec(Type.BOOL, 0, 0, null, false));
+    }
+
+    private static void integer(String k, int min, int max, boolean asString) {
+        SPECS.put(k, new Spec(Type.INT, min, max, null, asString));
+    }
+
+    private static void choice(String k, String... v) {
+        SPECS.put(k, new Spec(Type.STRING, 0, 0, Arrays.asList(v), false));
+    }
+
+    private static void text(String k) {
+        SPECS.put(k, new Spec(Type.STRING, 0, 0, null, false));
+    }
+
+    static {
+        text(Prefs.USERNAME);
+        bool(Prefs.AUTO_CONNECT_LAST);
+        bool(Prefs.AUTO_RECONNECT);
+        bool(Prefs.KEEP_SCREEN_ON);
+        bool(Prefs.START_ON_BOOT);
+        bool(Prefs.FORCE_TCP);
+        bool(Prefs.PTT_TOGGLE);
+        integer(Prefs.TALK_KEY, -1, 1000, false);
+        bool(Prefs.TX_TONES);
+        bool(Prefs.RX_TONES);
+        bool(Prefs.VIBRATE);
+        integer(Prefs.TX_TIMEOUT, 0, 3600, true);
+        bool(Prefs.HALF_DUPLEX);
+        integer(Prefs.INPUT_BITRATE, 8000, 96000, true);
+        choice(Prefs.FRAMES_PER_PACKET, "1", "2", "4", "6");
+        bool(Prefs.PREPROCESSOR);
+        integer(Prefs.INPUT_VOLUME, 0, 200, false);
+        bool(Prefs.SPEAKERPHONE);
+        bool(Prefs.BT_AUTO_SCO);
+        bool(Prefs.BT_SCO_ON_DEMAND);
+        bool(Prefs.BT_MEDIA_BUTTON_PTT);
+        choice(Prefs.BT_MEDIA_BUTTON_MODE, "toggle", "hold");
+        bool(Prefs.BLE_ENABLED);
+        text(Prefs.BLE_NAME);
+        text(Prefs.BLE_CHAR);
+        text(Prefs.BLE_PRESS);
+        text(Prefs.BLE_RELEASE);
+    }
+
+    private ManagedConfig() {
+    }
+
+    public static Bundle restrictions(Context context) {
+        RestrictionsManager rm = (RestrictionsManager) context.getSystemService(Context.RESTRICTIONS_SERVICE);
+        Bundle b = rm != null ? rm.getApplicationRestrictions() : null;
+        return b != null ? b : new Bundle();
+    }
+
+    public static boolean isManaged(Context context) {
+        return !restrictions(context).isEmpty();
+    }
+
+    public static boolean allowUserServers(Context context) {
+        return restrictions(context).getBoolean(KEY_ALLOW_USER_SERVERS, true);
+    }
+
+    public static boolean hideSettings(Context context) {
+        return restrictions(context).getBoolean(KEY_HIDE_SETTINGS, false);
+    }
+
+    /** True if this preference key is set by policy and locked (default lock = true). */
+    public static boolean isLocked(Context context, String key) {
+        Bundle r = restrictions(context);
+        return r.getBoolean(KEY_LOCK_SETTINGS, true) && SPECS.containsKey(key) && r.containsKey(key);
+    }
+
+    /** Stable negative IDs for managed servers, so they never collide with user servers. */
+    private static long idForKey(String key) {
+        long h = 1125899906842597L;
+        for (int i = 0; i < key.length(); i++) h = 31 * h + key.charAt(i);
+        return -(Math.abs(h % 1_000_000_000_000L) + 2);
+    }
+
+    public static List<ServerEntry> readServers(Context context) {
+        List<ServerEntry> out = new ArrayList<>();
+        Parcelable[] entries = restrictions(context).getParcelableArray(KEY_SERVERS);
+        if (entries == null) return out;
+        Set<String> seen = new HashSet<>();
+        for (Parcelable p : entries) {
+            if (!(p instanceof Bundle)) continue;
+            Bundle b = (Bundle) p;
+            String host = trim(b.getString("host"));
+            if (TextUtils.isEmpty(host)) {
+                Log.w(TAG, "Skipping managed server without host");
+                continue;
+            }
+            int port = b.getInt("port", ServerEntry.DEFAULT_PORT);
+            if (port <= 0 || port > 65535) port = ServerEntry.DEFAULT_PORT;
+            String key = trim(b.getString("key"));
+            if (TextUtils.isEmpty(key)) key = host.toLowerCase(Locale.ROOT) + ":" + port;
+            if (!seen.add(key)) continue;
+
+            ServerEntry s = new ServerEntry();
+            s.id = idForKey(key);
+            s.managed = true;
+            s.host = host;
+            s.port = port;
+            s.name = trim(b.getString("name"));
+            s.username = trim(b.getString("username"));
+            s.password = b.getString("password");
+            // "talkgroups"; "pinned_channels" accepted for policies written for the Radio app.
+            String tg = b.getString("talkgroups");
+            if (TextUtils.isEmpty(tg)) tg = b.getString("pinned_channels");
+            s.talkgroups = splitChannels(tg);
+            s.defaultChannel = trim(b.getString("default_channel"));
+            s.autoConnect = b.getBoolean("auto_connect", false);
+            out.add(s);
+        }
+        return out;
+    }
+
+    /** Writes policy-set values into the app's SharedPreferences (only changed values). */
+    public static synchronized void syncSettings(Context context) {
+        Bundle r = restrictions(context);
+        SharedPreferences prefs = Prefs.get(context);
+        SharedPreferences.Editor ed = prefs.edit();
+        Set<String> managedNow = new HashSet<>();
+        for (Map.Entry<String, Spec> e : SPECS.entrySet()) {
+            String key = e.getKey();
+            Spec spec = e.getValue();
+            if (!r.containsKey(key)) continue;
+            Object raw = r.get(key);
+            try {
+                switch (spec.type) {
+                    case BOOL: {
+                        boolean v = raw instanceof Boolean ? (Boolean) raw
+                                : Boolean.parseBoolean(String.valueOf(raw));
+                        boolean cur;
+                        try {
+                            cur = prefs.getBoolean(key, !v);
+                        } catch (ClassCastException cce) {
+                            cur = !v; // stored with another type: overwrite
+                        }
+                        if (cur != v) ed.putBoolean(key, v);
+                        break;
+                    }
+                    case INT: {
+                        int v = raw instanceof Number ? ((Number) raw).intValue()
+                                : Integer.parseInt(String.valueOf(raw).trim());
+                        v = Math.max(spec.min, Math.min(spec.max, v));
+                        if (spec.intAsString) ed.putString(key, String.valueOf(v));
+                        else ed.putInt(key, v);
+                        break;
+                    }
+                    case STRING: {
+                        String v = raw == null ? "" : String.valueOf(raw).trim();
+                        if (spec.choices != null && !spec.choices.contains(v)) {
+                            Log.w(TAG, "Ignoring invalid value for " + key + ": " + v);
+                            continue;
+                        }
+                        // An empty username in the policy means "not managed".
+                        if (Prefs.USERNAME.equals(key) && v.isEmpty()) continue;
+                        if (!v.equals(Prefs.string(context, key, null))) ed.putString(key, v);
+                        break;
+                    }
+                }
+                managedNow.add(key);
+            } catch (RuntimeException ex) {
+                Log.w(TAG, "Ignoring invalid value for " + key, ex);
+            }
+        }
+        ed.apply();
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+                .putStringSet(PREF_MANAGED_KEYS, managedNow).apply();
+    }
+
+    /** Names/paths separated by ';' or new lines. */
+    public static List<String> splitChannels(String s) {
+        List<String> out = new ArrayList<>();
+        if (s == null) return out;
+        for (String part : s.split("[;\\n\\r]+")) {
+            String t = part.trim();
+            if (!t.isEmpty()) out.add(t);
+        }
+        return out;
+    }
+
+    private static String trim(String s) {
+        return s == null ? null : s.trim();
+    }
+}

@@ -1,0 +1,878 @@
+/*
+ * Radiomesh PTT
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ */
+
+package me.radiomesh.ptt.service;
+
+import android.app.Notification;
+import android.app.PendingIntent;
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
+import android.content.SharedPreferences;
+import android.content.pm.ServiceInfo;
+import android.media.AudioManager;
+import android.media.MediaRecorder;
+import android.os.Binder;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.IBinder;
+import android.os.Looper;
+import android.text.TextUtils;
+import android.util.Log;
+import android.widget.Toast;
+
+import androidx.core.app.NotificationCompat;
+import androidx.core.content.ContextCompat;
+
+import java.security.cert.X509Certificate;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Set;
+import java.util.concurrent.CopyOnWriteArraySet;
+
+import me.radiomesh.ptt.BuildConfig;
+import me.radiomesh.ptt.Prefs;
+import me.radiomesh.ptt.PttApp;
+import me.radiomesh.ptt.R;
+import me.radiomesh.ptt.bluetooth.BluetoothPttController;
+import me.radiomesh.ptt.managed.ManagedConfig;
+import me.radiomesh.ptt.server.ServerEntry;
+import me.radiomesh.ptt.server.ServerStore;
+import me.radiomesh.ptt.ui.MainActivity;
+import me.radiomesh.ptt.util.ClientCertificate;
+import me.radiomesh.ptt.util.TrustStore;
+import se.lublin.humla.Constants;
+import se.lublin.humla.HumlaService;
+import se.lublin.humla.model.IChannel;
+import se.lublin.humla.model.IUser;
+import se.lublin.humla.model.TalkState;
+import se.lublin.humla.util.HumlaException;
+import se.lublin.humla.util.HumlaObserver;
+
+/**
+ * The radio: a Mumble session (via Humla) that is always in push-to-talk mode, plus the state a
+ * PTT screen needs — talkgroups (channels), who is talking now and who talked last.
+ */
+public class PttService extends HumlaService implements SharedPreferences.OnSharedPreferenceChangeListener {
+    private static final String TAG = "PttService";
+    public static final String ACTION_DISCONNECT = "me.radiomesh.ptt.action.DISCONNECT";
+    private static final int NOTIFICATION_ID = 1;
+    private static final int RECONNECT_DELAY_MS = 5000;
+
+    /** UI callbacks, always on the main thread. */
+    public interface Listener {
+        /** Connection, talker or talkgroup state changed: re-read the getters. */
+        void onRadioStateChanged();
+
+        /** The server's certificate isn't trusted; ask the user. */
+        void onUntrustedServer(X509Certificate certificate);
+
+        /** A short message for the user (permission denied, errors). */
+        void onRadioMessage(String message);
+    }
+
+    /** A channel shown as a talkgroup. */
+    public static final class Talkgroup {
+        public final int id;
+        public final String name;
+        public final String path;
+        public final int depth;
+
+        Talkgroup(int id, String name, String path, int depth) {
+            this.id = id;
+            this.name = name;
+            this.path = path;
+            this.depth = depth;
+        }
+    }
+
+    public enum RadioState {OFFLINE, CONNECTING, ONLINE, RECONNECTING}
+
+    public class LocalBinder extends Binder {
+        public PttService getService() {
+            return PttService.this;
+        }
+    }
+
+    private final Handler mMain = new Handler(Looper.getMainLooper());
+    private final Set<Listener> mListeners = new CopyOnWriteArraySet<>();
+    private final LinkedHashMap<Integer, String> mReceiving = new LinkedHashMap<>();
+    private String mLastTalker;
+    private String mLastTalkerTalkgroup;
+    private long mLastTalkerTime;
+    private boolean mSelfTalking;
+    private boolean mUserDisconnect;
+    private boolean mJoinedInitial;
+    private ServerEntry mEntry;
+    private X509Certificate mPendingUntrusted;
+    private String mLastError;
+    private Tones mTones;
+    private BluetoothPttController mBluetooth;
+    private BroadcastReceiver mRestrictionsReceiver;
+
+    private final Runnable mTxTimeout = () -> {
+        if (mSelfTalking) {
+            Log.i(TAG, "Transmit timeout");
+            setTalkingState(false);
+            if (mTones != null) mTones.denied();
+            notifyMessage(getString(R.string.txTimeout));
+        }
+    };
+
+    // ------------------------------------------------------------------ connect
+
+    /** Builds the Humla connect intent for a server and starts the service with it. */
+    public static void connect(Context context, ServerEntry entry) {
+        Context app = context.getApplicationContext();
+        new Thread(() -> {
+            byte[] cert = ClientCertificate.get(app); // generated once, may take a moment
+            Intent i = buildConnectIntent(app, entry, cert);
+            new Handler(Looper.getMainLooper()).post(() -> {
+                try {
+                    app.startService(i);
+                } catch (RuntimeException e) {
+                    Log.e(TAG, "Could not start service", e);
+                    Toast.makeText(app, R.string.cannotStartInBackground, Toast.LENGTH_LONG).show();
+                }
+            });
+        }, "PttConnect").start();
+    }
+
+    private static Intent buildConnectIntent(Context c, ServerEntry entry, byte[] cert) {
+        boolean bt = Prefs.bool(c, Prefs.BT_AUTO_SCO, false);
+        Intent i = new Intent(c, PttService.class);
+        i.setAction(HumlaService.ACTION_CONNECT);
+        i.putExtra(EXTRAS_SERVER, entry.toHumla(Prefs.username(c)));
+        i.putExtra("ptt_server_id", entry.id);
+        i.putExtra(EXTRAS_CLIENT_NAME, c.getString(R.string.app_name) + " " + BuildConfig.VERSION_NAME);
+        i.putExtra(EXTRAS_TRANSMIT_MODE, Constants.TRANSMIT_PUSH_TO_TALK);
+        i.putExtra(EXTRAS_AUTO_RECONNECT, Prefs.bool(c, Prefs.AUTO_RECONNECT, true));
+        i.putExtra(EXTRAS_AUTO_RECONNECT_DELAY, RECONNECT_DELAY_MS);
+        i.putExtra(EXTRAS_USE_OPUS, true);
+        i.putExtra(EXTRAS_FORCE_TCP, Prefs.bool(c, Prefs.FORCE_TCP, false));
+        i.putExtra(EXTRAS_USE_TOR, false);
+        i.putExtra(EXTRAS_INPUT_RATE, 48000);
+        i.putExtra(EXTRAS_INPUT_QUALITY, Prefs.integer(c, Prefs.INPUT_BITRATE, 40000));
+        i.putExtra(EXTRAS_FRAMES_PER_PACKET, Integer.parseInt(Prefs.string(c, Prefs.FRAMES_PER_PACKET, "2")));
+        i.putExtra(EXTRAS_AMPLITUDE_BOOST, Prefs.integer(c, Prefs.INPUT_VOLUME, 100) / 100f);
+        i.putExtra(EXTRAS_DETECTION_THRESHOLD, 0.5f);
+        i.putExtra(EXTRAS_HALF_DUPLEX, Prefs.bool(c, Prefs.HALF_DUPLEX, false));
+        i.putExtra(EXTRAS_ENABLE_PREPROCESSOR, Prefs.bool(c, Prefs.PREPROCESSOR, true));
+        i.putExtra(EXTRAS_ECHO_CANCELLATION_METHOD, "none");
+        // Bluetooth headset/speaker-mic audio only follows the "communication" route.
+        i.putExtra(EXTRAS_AUDIO_SOURCE, bt ? MediaRecorder.AudioSource.VOICE_COMMUNICATION
+                : MediaRecorder.AudioSource.MIC);
+        i.putExtra(EXTRAS_AUDIO_STREAM, bt ? AudioManager.STREAM_VOICE_CALL : AudioManager.STREAM_MUSIC);
+        i.putStringArrayListExtra(EXTRAS_ACCESS_TOKENS, new ArrayList<>());
+        i.putExtra(EXTRAS_TRUST_STORE, TrustStore.path(c));
+        i.putExtra(EXTRAS_TRUST_STORE_PASSWORD, TrustStore.PASSWORD);
+        i.putExtra(EXTRAS_TRUST_STORE_FORMAT, TrustStore.FORMAT);
+        if (cert != null) i.putExtra(EXTRAS_CERTIFICATE, cert);
+        return i;
+    }
+
+    @Override
+    public int onStartCommand(Intent intent, int flags, int startId) {
+        if (intent != null && ACTION_DISCONNECT.equals(intent.getAction())) {
+            userDisconnect();
+            return START_NOT_STICKY;
+        }
+        if (intent != null && ACTION_CONNECT.equals(intent.getAction())) {
+            long id = intent.getLongExtra("ptt_server_id", Long.MIN_VALUE);
+            ServerEntry e = ServerStore.find(this, id);
+            if (isConnectionEstablished() || getConnectionState() == ConnectionState.CONNECTING) {
+                if (mEntry != null && e != null && mEntry.id == e.id) {
+                    return START_NOT_STICKY; // already on this server
+                }
+                cancelReconnect();
+                disconnect();
+            }
+            mEntry = e;
+            mUserDisconnect = false;
+            mJoinedInitial = false;
+            mPendingUntrusted = null;
+            mLastError = null;
+            Prefs.get(this).edit().putLong(Prefs.LAST_SERVER_ID, id).apply();
+        }
+        return super.onStartCommand(intent, flags, startId);
+    }
+
+    /** Retry now (e.g. after trusting a certificate). */
+    public void reconnectNow() {
+        mUserDisconnect = false;
+        mPendingUntrusted = null;
+        connect();
+    }
+
+    public void userDisconnect() {
+        mUserDisconnect = true;
+        mMain.removeCallbacks(mTxTimeout);
+        cancelReconnect();
+        if (isConnectionEstablished() || getConnectionState() == ConnectionState.CONNECTING) {
+            disconnect();
+        } else {
+            stopForegroundCompat();
+            notifyChanged();
+        }
+    }
+
+    // ------------------------------------------------------------------ lifecycle
+
+    @Override
+    public void onCreate() {
+        super.onCreate();
+        registerObserver(mObserver);
+        Prefs.get(this).registerOnSharedPreferenceChangeListener(this);
+        mTones = new Tones(this);
+        mBluetooth = new BluetoothPttController(this, mBluetoothHost);
+        mRestrictionsReceiver = new BroadcastReceiver() {
+            @Override
+            public void onReceive(Context context, Intent intent) {
+                onRestrictionsChanged();
+            }
+        };
+        ContextCompat.registerReceiver(this, mRestrictionsReceiver,
+                new IntentFilter(Intent.ACTION_APPLICATION_RESTRICTIONS_CHANGED),
+                ContextCompat.RECEIVER_NOT_EXPORTED);
+    }
+
+    @Override
+    public void onDestroy() {
+        try {
+            unregisterReceiver(mRestrictionsReceiver);
+        } catch (IllegalArgumentException ignored) {
+        }
+        Prefs.get(this).unregisterOnSharedPreferenceChangeListener(this);
+        unregisterObserver(mObserver);
+        mBluetooth.release();
+        mTones.release();
+        super.onDestroy();
+    }
+
+    @Override
+    public IBinder onBind(Intent intent) {
+        return new LocalBinder();
+    }
+
+    public void addListener(Listener l) {
+        mListeners.add(l);
+    }
+
+    public void removeListener(Listener l) {
+        mListeners.remove(l);
+    }
+
+    private void notifyChanged() {
+        mMain.post(() -> {
+            updateNotification();
+            for (Listener l : mListeners) l.onRadioStateChanged();
+        });
+    }
+
+    private void notifyMessage(String msg) {
+        mMain.post(() -> {
+            if (mListeners.isEmpty()) {
+                Toast.makeText(this, msg, Toast.LENGTH_SHORT).show();
+            }
+            for (Listener l : mListeners) l.onRadioMessage(msg);
+        });
+    }
+
+    // ------------------------------------------------------------------ state for the UI
+
+    public RadioState getRadioState() {
+        if (isSynchronized()) return RadioState.ONLINE;
+        if (isReconnecting()) return RadioState.RECONNECTING;
+        ConnectionState s = getConnectionState();
+        if (s == ConnectionState.CONNECTING || s == ConnectionState.CONNECTED) return RadioState.CONNECTING;
+        return RadioState.OFFLINE;
+    }
+
+    public ServerEntry getServerEntry() {
+        return mEntry;
+    }
+
+    public String getLastError() {
+        return mLastError;
+    }
+
+    public X509Certificate getPendingUntrusted() {
+        return mPendingUntrusted;
+    }
+
+    public boolean isSelfTalking() {
+        return mSelfTalking;
+    }
+
+    /** Name of who is talking now (most recent if several), or null. */
+    public String getCurrentTalker() {
+        String last = null;
+        for (String n : mReceiving.values()) last = n;
+        return last;
+    }
+
+    public int getReceivingCount() {
+        return mReceiving.size();
+    }
+
+    public String getLastTalker() {
+        return mLastTalker;
+    }
+
+    public String getLastTalkerTalkgroup() {
+        return mLastTalkerTalkgroup;
+    }
+
+    public long getLastTalkerTime() {
+        return mLastTalkerTime;
+    }
+
+    public Talkgroup getCurrentTalkgroup() {
+        IChannel c = sessionChannel();
+        return c == null ? null : new Talkgroup(c.getId(), displayName(c), pathOf(c), 0);
+    }
+
+    /** Talkgroups to show: the server's configured list, or every channel. */
+    public List<Talkgroup> getTalkgroups() {
+        List<Talkgroup> out = new ArrayList<>();
+        if (!isSynchronized()) return out;
+        IChannel root;
+        try {
+            root = getRootChannel();
+        } catch (RuntimeException e) {
+            return out;
+        }
+        if (root == null) return out;
+        if (mEntry != null && !mEntry.talkgroups.isEmpty()) {
+            for (String p : mEntry.talkgroups) {
+                IChannel c = findChannel(root, p);
+                if (c != null) out.add(new Talkgroup(c.getId(), displayName(c), pathOf(c), 0));
+            }
+            return out;
+        }
+        List<? extends IChannel> subs = root.getSubchannels();
+        if (subs == null || subs.isEmpty()) {
+            out.add(new Talkgroup(root.getId(), displayName(root), "", 0));
+        } else {
+            flatten(root, 0, out);
+        }
+        return out;
+    }
+
+    private void flatten(IChannel parent, int depth, List<Talkgroup> out) {
+        List<IChannel> subs = new ArrayList<>();
+        for (IChannel c : parent.getSubchannels()) if (c != null) subs.add(c);
+        Collections.sort(subs, Comparator.<IChannel>comparingInt(IChannel::getPosition)
+                .thenComparing(c -> c.getName() == null ? "" : c.getName().toLowerCase(Locale.ROOT)));
+        for (IChannel c : subs) {
+            out.add(new Talkgroup(c.getId(), displayName(c), pathOf(c), depth));
+            flatten(c, depth + 1, out);
+        }
+    }
+
+    private static String displayName(IChannel c) {
+        return TextUtils.isEmpty(c.getName()) ? "#" + c.getId() : c.getName();
+    }
+
+    private static String pathOf(IChannel c) {
+        StringBuilder sb = new StringBuilder();
+        IChannel cur = c;
+        while (cur != null && cur.getParent() != null) {
+            sb.insert(0, sb.length() == 0 ? cur.getName() : cur.getName() + "/");
+            cur = cur.getParent();
+        }
+        return sb.toString();
+    }
+
+    /** Case-insensitive path lookup from root; a bare name is also searched anywhere. */
+    static IChannel findChannel(IChannel root, String path) {
+        if (root == null || path == null) return null;
+        List<String> segs = new ArrayList<>();
+        for (String p : path.trim().split("/")) if (!p.trim().isEmpty()) segs.add(p.trim());
+        if (segs.isEmpty()) return root;
+        if (segs.size() > 1 && segs.get(0).equalsIgnoreCase(root.getName())) segs.remove(0);
+        IChannel c = root;
+        for (String seg : segs) {
+            IChannel next = null;
+            for (IChannel sub : c.getSubchannels()) {
+                if (sub != null && seg.equalsIgnoreCase(sub.getName())) {
+                    next = sub;
+                    break;
+                }
+            }
+            c = next;
+            if (c == null) break;
+        }
+        if (c == null && segs.size() == 1) c = searchTree(root, segs.get(0));
+        return c;
+    }
+
+    private static IChannel searchTree(IChannel root, String name) {
+        for (IChannel sub : root.getSubchannels()) {
+            if (sub == null) continue;
+            if (name.equalsIgnoreCase(sub.getName())) return sub;
+            IChannel f = searchTree(sub, name);
+            if (f != null) return f;
+        }
+        return null;
+    }
+
+    private IChannel sessionChannel() {
+        if (!isSynchronized()) return null;
+        try {
+            return getSessionChannel();
+        } catch (RuntimeException e) {
+            return null;
+        }
+    }
+
+    private int selfSession() {
+        try {
+            return isSynchronized() ? getSessionId() : -1;
+        } catch (RuntimeException e) {
+            return -1;
+        }
+    }
+
+    // ------------------------------------------------------------------ actions
+
+    public void selectTalkgroup(Talkgroup tg) {
+        if (!isSynchronized()) return;
+        try {
+            joinChannel(tg.id);
+            if (mEntry != null) Prefs.setLastTalkgroup(this, mEntry.id, tg.path);
+        } catch (RuntimeException e) {
+            Log.w(TAG, "join failed", e);
+        }
+    }
+
+    /** PTT pressed (screen button, hardware key, Bluetooth mic). */
+    public void pttDown() {
+        if (!isSynchronized()) {
+            mTones.denied();
+            return;
+        }
+        if (Prefs.bool(this, Prefs.PTT_TOGGLE, false)) {
+            setTalkingState(!isTalking());
+        } else if (!isTalking()) {
+            setTalkingState(true);
+        }
+    }
+
+    /** PTT released. In toggle mode releases are ignored (each press toggles). */
+    public void pttUp() {
+        if (!isSynchronized()) return;
+        if (!Prefs.bool(this, Prefs.PTT_TOGGLE, false) && isTalking()) {
+            setTalkingState(false);
+        }
+    }
+
+    public void pttToggle() {
+        if (isSynchronized()) setTalkingState(!isTalking());
+    }
+
+    // ------------------------------------------------------------------ Humla callbacks
+
+    private final HumlaObserver mObserver = new HumlaObserver() {
+        @Override
+        public void onConnecting() {
+            mMain.post(() -> {
+                startForegroundCompat();
+                notifyChanged();
+            });
+        }
+
+        @Override
+        public void onConnected() {
+            mMain.post(() -> {
+                mLastError = null;
+                joinInitialTalkgroup();
+                mBluetooth.onConnected();
+                notifyChanged();
+            });
+        }
+
+        @Override
+        public void onDisconnected(HumlaException e) {
+            mMain.post(() -> {
+                mReceiving.clear();
+                mSelfTalking = false;
+                mMain.removeCallbacks(mTxTimeout);
+                mBluetooth.onDisconnected();
+                if (e != null && !mUserDisconnect) mLastError = e.getMessage();
+                if (!isReconnecting()) {
+                    stopForegroundCompat();
+                    if (mUserDisconnect) stopSelf();
+                }
+                notifyChanged();
+            });
+        }
+
+        @Override
+        public void onTLSHandshakeFailed(X509Certificate[] chain) {
+            if (chain == null || chain.length == 0) return;
+            mMain.post(() -> {
+                cancelReconnect();
+                mPendingUntrusted = chain[0];
+                for (Listener l : mListeners) l.onUntrustedServer(chain[0]);
+                notifyChanged();
+            });
+        }
+
+        @Override
+        public void onChannelAdded(IChannel channel) {
+            notifyChanged();
+        }
+
+        @Override
+        public void onChannelStateUpdated(IChannel channel) {
+            notifyChanged();
+        }
+
+        @Override
+        public void onChannelRemoved(IChannel channel) {
+            notifyChanged();
+        }
+
+        @Override
+        public void onUserJoinedChannel(IUser user, IChannel newChannel, IChannel oldChannel) {
+            mMain.post(() -> {
+                if (user == null) return;
+                if (user.getSession() == selfSession()) {
+                    mReceiving.clear(); // new talkgroup, nobody is talking to us yet
+                } else {
+                    mReceiving.remove(user.getSession());
+                }
+                notifyChanged();
+            });
+        }
+
+        @Override
+        public void onUserRemoved(IUser user, String reason) {
+            mMain.post(() -> {
+                if (user != null && mReceiving.remove(user.getSession()) != null) notifyChanged();
+            });
+        }
+
+        @Override
+        public void onUserTalkStateUpdated(IUser user) {
+            if (user == null) return;
+            final int session = user.getSession();
+            final String name = user.getName();
+            final boolean talking = user.getTalkState() != TalkState.PASSIVE;
+            mMain.post(() -> onTalkState(session, name, talking));
+        }
+
+        @Override
+        public void onPermissionDenied(String reason) {
+            notifyMessage(TextUtils.isEmpty(reason) ? getString(R.string.permissionDenied) : reason);
+        }
+    };
+
+    private void onTalkState(int session, String name, boolean talking) {
+        mBluetooth.onTalkState(session, talking);
+        if (session == selfSession()) {
+            if (talking == mSelfTalking) return;
+            mSelfTalking = talking;
+            mMain.removeCallbacks(mTxTimeout);
+            if (talking) {
+                if (Prefs.bool(this, Prefs.TX_TONES, true)) mTones.talkPermit();
+                int timeout = Prefs.integer(this, Prefs.TX_TIMEOUT, 0);
+                if (timeout > 0) mMain.postDelayed(mTxTimeout, timeout * 1000L);
+            } else if (Prefs.bool(this, Prefs.TX_TONES, true)) {
+                mTones.txEnd();
+            }
+            notifyChanged();
+            return;
+        }
+        if (talking) {
+            if (mReceiving.containsKey(session)) return;
+            boolean wasIdle = mReceiving.isEmpty();
+            mReceiving.put(session, name);
+            if (wasIdle && Prefs.bool(this, Prefs.RX_TONES, true)) mTones.rxStart();
+        } else {
+            if (mReceiving.remove(session) == null) return;
+            mLastTalker = name;
+            mLastTalkerTime = System.currentTimeMillis();
+            Talkgroup tg = getCurrentTalkgroup();
+            mLastTalkerTalkgroup = tg == null ? null : tg.name;
+            if (mReceiving.isEmpty() && Prefs.bool(this, Prefs.RX_TONES, true)) mTones.rxEnd();
+        }
+        notifyChanged();
+    }
+
+    /** After connecting: rejoin the last talkgroup, else the server's default, else the first. */
+    private void joinInitialTalkgroup() {
+        if (mJoinedInitial || mEntry == null) return;
+        mJoinedInitial = true;
+        IChannel root;
+        try {
+            root = getRootChannel();
+        } catch (RuntimeException e) {
+            return;
+        }
+        List<Talkgroup> allowed = getTalkgroups();
+        IChannel target = null;
+        String last = Prefs.lastTalkgroup(this, mEntry.id);
+        if (last != null) target = findChannel(root, last);
+        if (target != null && !mEntry.talkgroups.isEmpty() && !contains(allowed, target.getId())) {
+            target = null;
+        }
+        if (target == null && !TextUtils.isEmpty(mEntry.defaultChannel)) {
+            target = findChannel(root, mEntry.defaultChannel);
+        }
+        IChannel current = sessionChannel();
+        if (target == null && !mEntry.talkgroups.isEmpty() && !allowed.isEmpty()
+                && (current == null || !contains(allowed, current.getId()))) {
+            target = getChannel(allowed.get(0).id);
+        }
+        if (target != null && (current == null || current.getId() != target.getId())) {
+            try {
+                joinChannel(target.getId());
+            } catch (RuntimeException e) {
+                Log.w(TAG, "initial join failed", e);
+            }
+        }
+    }
+
+    private static boolean contains(List<Talkgroup> list, int id) {
+        for (Talkgroup t : list) if (t.id == id) return true;
+        return false;
+    }
+
+    // ------------------------------------------------------------------ MDM changes
+
+    private void onRestrictionsChanged() {
+        ManagedConfig.syncSettings(this);
+        if (mEntry == null || !mEntry.managed) {
+            notifyChanged();
+            return;
+        }
+        ServerEntry now = ServerStore.find(this, mEntry.id);
+        if (now == null) {
+            Log.i(TAG, "Managed server removed by policy; disconnecting");
+            userDisconnect();
+            return;
+        }
+        boolean reconnect = !TextUtils.equals(now.host, mEntry.host) || now.port != mEntry.port
+                || !TextUtils.equals(now.password, mEntry.password)
+                || !TextUtils.equals(now.username, mEntry.username);
+        mEntry = now;
+        if (reconnect) {
+            Log.i(TAG, "Managed server changed by policy; reconnecting");
+            connect(this, now);
+        } else {
+            notifyChanged();
+        }
+    }
+
+    // ------------------------------------------------------------------ preferences
+
+    @Override
+    public void onSharedPreferenceChanged(SharedPreferences prefs, String key) {
+        if (key == null) return;
+        if (BluetoothPttController.isBluetoothPref(key) && !Prefs.BLE_ADDRESS.equals(key)) {
+            mBluetooth.reconfigure();
+            return;
+        }
+        Bundle extras = new Bundle();
+        switch (key) {
+            case Prefs.HALF_DUPLEX:
+                extras.putInt(EXTRAS_TRANSMIT_MODE, Constants.TRANSMIT_PUSH_TO_TALK);
+                extras.putBoolean(EXTRAS_HALF_DUPLEX, Prefs.bool(this, key, false));
+                break;
+            case Prefs.PREPROCESSOR:
+                extras.putBoolean(EXTRAS_ENABLE_PREPROCESSOR, Prefs.bool(this, key, true));
+                break;
+            case Prefs.INPUT_VOLUME:
+                extras.putFloat(EXTRAS_AMPLITUDE_BOOST, Prefs.integer(this, key, 100) / 100f);
+                break;
+            case Prefs.INPUT_BITRATE:
+                extras.putInt(EXTRAS_INPUT_QUALITY, Prefs.integer(this, key, 40000));
+                break;
+            case Prefs.FRAMES_PER_PACKET:
+                try {
+                    extras.putInt(EXTRAS_FRAMES_PER_PACKET, Integer.parseInt(Prefs.string(this, key, "2")));
+                } catch (NumberFormatException ignored) {
+                }
+                break;
+            case Prefs.AUTO_RECONNECT:
+                extras.putBoolean(EXTRAS_AUTO_RECONNECT, Prefs.bool(this, key, true));
+                break;
+            default:
+                return;
+        }
+        try {
+            configureExtras(extras);
+        } catch (Exception e) {
+            Log.w(TAG, "Could not apply " + key, e);
+        }
+    }
+
+    // ------------------------------------------------------------------ Bluetooth host
+
+    private final BluetoothPttController.Host mBluetoothHost = new BluetoothPttController.Host() {
+        @Override
+        public boolean isSessionConnected() {
+            return isSynchronized();
+        }
+
+        @Override
+        public void pttDown() {
+            PttService.this.pttDown();
+        }
+
+        @Override
+        public void pttUp() {
+            PttService.this.pttUp();
+        }
+
+        @Override
+        public void pttToggle() {
+            PttService.this.pttToggle();
+        }
+
+        @Override
+        public boolean isBluetoothScoOn() {
+            try {
+                return usingBluetoothSco();
+            } catch (RuntimeException e) {
+                return false;
+            }
+        }
+
+        @Override
+        public void startBluetoothSco() {
+            try {
+                enableBluetoothSco();
+            } catch (RuntimeException e) {
+                Log.w(TAG, e);
+            }
+        }
+
+        @Override
+        public void stopBluetoothSco() {
+            try {
+                disableBluetoothSco();
+            } catch (RuntimeException e) {
+                Log.w(TAG, e);
+            }
+        }
+
+        @Override
+        public void setVoiceCallAudio(boolean on) {
+            Bundle extras = new Bundle();
+            extras.putInt(EXTRAS_AUDIO_SOURCE, on ? MediaRecorder.AudioSource.VOICE_COMMUNICATION
+                    : MediaRecorder.AudioSource.MIC);
+            extras.putInt(EXTRAS_AUDIO_STREAM, on ? AudioManager.STREAM_VOICE_CALL : AudioManager.STREAM_MUSIC);
+            try {
+                configureExtras(extras); // reloads audio
+            } catch (Exception e) {
+                Log.w(TAG, "Could not switch audio for Bluetooth headset", e);
+            }
+            mTones.setStream(on ? AudioManager.STREAM_VOICE_CALL : AudioManager.STREAM_MUSIC);
+        }
+    };
+
+    // ------------------------------------------------------------------ notification
+
+    private Notification buildNotification() {
+        String title = mEntry != null ? mEntry.displayName() : getString(R.string.app_name);
+        String text;
+        switch (getRadioState()) {
+            case ONLINE: {
+                Talkgroup tg = getCurrentTalkgroup();
+                String talker = getCurrentTalker();
+                if (mSelfTalking) text = getString(R.string.notifTransmitting);
+                else if (talker != null) text = getString(R.string.notifReceiving, talker);
+                else text = tg != null ? getString(R.string.notifOnTalkgroup, tg.name) : getString(R.string.stateOnline);
+                break;
+            }
+            case RECONNECTING:
+                text = getString(R.string.stateReconnecting);
+                break;
+            case CONNECTING:
+                text = getString(R.string.stateConnecting);
+                break;
+            default:
+                text = getString(R.string.stateOffline);
+        }
+        int piFlags = PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE;
+        PendingIntent open = PendingIntent.getActivity(this, 0,
+                new Intent(this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP), piFlags);
+        PendingIntent stop = PendingIntent.getService(this, 1,
+                new Intent(this, PttService.class).setAction(ACTION_DISCONNECT), piFlags);
+        return new NotificationCompat.Builder(this, PttApp.CHANNEL_CONNECTION)
+                .setSmallIcon(R.drawable.ic_stat_ptt)
+                .setContentTitle(title)
+                .setContentText(text)
+                .setContentIntent(open)
+                .setOngoing(true)
+                .setOnlyAlertOnce(true)
+                .setShowWhen(false)
+                .setCategory(NotificationCompat.CATEGORY_SERVICE)
+                .setPriority(NotificationCompat.PRIORITY_LOW)
+                .addAction(R.drawable.ic_power, getString(R.string.disconnect), stop)
+                .build();
+    }
+
+    private boolean mForeground;
+
+    private void startForegroundCompat() {
+        if (mForeground) {
+            updateNotification(); // already foreground (e.g. reconnecting in the background)
+            return;
+        }
+        Notification n = buildNotification();
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                startForeground(NOTIFICATION_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE);
+            } else {
+                startForeground(NOTIFICATION_ID, n);
+            }
+            mForeground = true;
+        } catch (RuntimeException e) {
+            // e.g. Android 14+ refuses a microphone service while the app is in the background.
+            Log.e(TAG, "startForeground failed", e);
+        }
+    }
+
+    private void stopForegroundCompat() {
+        if (!mForeground) return;
+        mForeground = false;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+            stopForeground(STOP_FOREGROUND_REMOVE);
+        } else {
+            stopForeground(true);
+        }
+    }
+
+    private void updateNotification() {
+        if (!mForeground) return;
+        try {
+            androidx.core.app.NotificationManagerCompat.from(this).notify(NOTIFICATION_ID, buildNotification());
+        } catch (SecurityException ignored) {
+            // POST_NOTIFICATIONS denied; the foreground notification still exists
+        }
+    }
+}
