@@ -14,10 +14,6 @@ on:
 permissions:
   contents: write
 
-concurrency:
-  group: build-${{ github.ref }}
-  cancel-in-progress: false
-
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -123,9 +119,8 @@ jobs:
     needs: build
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.build.outputs.signed == 'true'
     runs-on: ubuntu-latest
-    concurrency:
-      group: release
-      cancel-in-progress: false
+    # No concurrency group: a pending run in a group is cancelled by a newer one, and every
+    # build on main must be released. Tags are unique (run number), so parallel runs are safe.
     steps:
       - uses: actions/checkout@v4
         with:
