@@ -143,10 +143,16 @@ public class PttService extends HumlaService implements SharedPreferences.OnShar
 
     /** Builds the Humla connect intent for a server and starts the service with it. */
     public static void connect(Context context, ServerEntry entry) {
+        connect(context, entry, false);
+    }
+
+    /** @param force reconnect even if already connected to this server (e.g. its settings changed) */
+    public static void connect(Context context, ServerEntry entry, boolean force) {
         Context app = context.getApplicationContext();
         new Thread(() -> {
             byte[] cert = ClientCertificate.get(app); // generated once, may take a moment
             Intent i = buildConnectIntent(app, entry, cert);
+            i.putExtra(EXTRA_FORCE, force);
             new Handler(Looper.getMainLooper()).post(() -> {
                 try {
                     app.startService(i);
@@ -163,7 +169,7 @@ public class PttService extends HumlaService implements SharedPreferences.OnShar
         Intent i = new Intent(c, PttService.class);
         i.setAction(HumlaService.ACTION_CONNECT);
         i.putExtra(EXTRAS_SERVER, entry.toHumla(Prefs.username(c)));
-        i.putExtra("ptt_server_id", entry.id);
+        i.putExtra(EXTRA_SERVER_ID, entry.id);
         i.putExtra(EXTRAS_CLIENT_NAME, c.getString(R.string.app_name) + " " + BuildConfig.VERSION_NAME);
         i.putExtra(EXTRAS_TRANSMIT_MODE, Constants.TRANSMIT_PUSH_TO_TALK);
         i.putExtra(EXTRAS_AUTO_RECONNECT, Prefs.bool(c, Prefs.AUTO_RECONNECT, true));
@@ -191,6 +197,16 @@ public class PttService extends HumlaService implements SharedPreferences.OnShar
         return i;
     }
 
+    private static final String EXTRA_SERVER_ID = "ptt_server_id";
+    private static final String EXTRA_FORCE = "ptt_force";
+    private static final long SWITCH_TIMEOUT_MS = 5000;
+    /** Connect request waiting for the previous session to finish disconnecting. */
+    private Intent mPendingConnect;
+    private final Runnable mPendingTimeout = () -> {
+        Log.w(TAG, "Old session didn't report disconnect in time; connecting anyway");
+        runPendingConnect();
+    };
+
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
         if (intent != null && ACTION_DISCONNECT.equals(intent.getAction())) {
@@ -198,35 +214,77 @@ public class PttService extends HumlaService implements SharedPreferences.OnShar
             return START_NOT_STICKY;
         }
         if (intent != null && ACTION_CONNECT.equals(intent.getAction())) {
-            long id = intent.getLongExtra("ptt_server_id", Long.MIN_VALUE);
-            ServerEntry e = ServerStore.find(this, id);
-            if (isConnectionEstablished() || getConnectionState() == ConnectionState.CONNECTING) {
-                if (mEntry != null && e != null && mEntry.id == e.id) {
+            long id = intent.getLongExtra(EXTRA_SERVER_ID, Long.MIN_VALUE);
+            boolean force = intent.getBooleanExtra(EXTRA_FORCE, false);
+            boolean busy = isConnectionEstablished() || getConnectionState() == ConnectionState.CONNECTING;
+            if (busy) {
+                if (!force && mEntry != null && mEntry.id == id) {
                     return START_NOT_STICKY; // already on this server
                 }
+                // Humla applies a connect request's settings (and rebuilds audio) immediately, which
+                // fails while the old session is still shutting down. So disconnect first and
+                // connect once the old session is gone (see onDisconnected).
+                Log.i(TAG, "Switching server: waiting for the current session to close");
+                mPendingConnect = intent;
+                mMain.removeCallbacks(mPendingTimeout);
+                mMain.postDelayed(mPendingTimeout, SWITCH_TIMEOUT_MS);
                 cancelReconnect();
                 disconnect();
+                return START_NOT_STICKY;
             }
-            mEntry = e;
-            mUserDisconnect = false;
-            mJoinedInitial = false;
-            mPendingUntrusted = null;
-            mLastError = null;
-            Prefs.get(this).edit().putLong(Prefs.LAST_SERVER_ID, id).apply();
-            rememberAppliedAudioPrefs();
+            cancelReconnect();
+            prepareSession(id);
         }
-        return super.onStartCommand(intent, flags, startId);
+        return startHumla(intent, flags, startId);
+    }
+
+    private void prepareSession(long id) {
+        mEntry = ServerStore.find(this, id);
+        mUserDisconnect = false;
+        mJoinedInitial = false;
+        mPendingUntrusted = null;
+        mLastError = null;
+        mReceiving.clear();
+        Prefs.get(this).edit().putLong(Prefs.LAST_SERVER_ID, id).apply();
+        rememberAppliedAudioPrefs();
+    }
+
+    private void runPendingConnect() {
+        mMain.removeCallbacks(mPendingTimeout);
+        Intent i = mPendingConnect;
+        mPendingConnect = null;
+        if (i == null) return;
+        prepareSession(i.getLongExtra(EXTRA_SERVER_ID, Long.MIN_VALUE));
+        startHumla(i, 0, 0);
+    }
+
+    /** Hands a request to Humla; a failure there must never take the app down. */
+    private int startHumla(Intent intent, int flags, int startId) {
+        try {
+            return super.onStartCommand(intent, flags, startId);
+        } catch (RuntimeException e) {
+            Log.e(TAG, "Connect failed", e);
+            mLastError = e.getMessage();
+            notifyChanged();
+            return START_NOT_STICKY;
+        }
     }
 
     /** Retry now (e.g. after trusting a certificate). */
     public void reconnectNow() {
         mUserDisconnect = false;
         mPendingUntrusted = null;
-        connect();
+        try {
+            connect();
+        } catch (RuntimeException e) {
+            Log.e(TAG, "Reconnect failed", e);
+        }
     }
 
     public void userDisconnect() {
         mUserDisconnect = true;
+        mPendingConnect = null;
+        mMain.removeCallbacks(mPendingTimeout);
         mMain.removeCallbacks(mTxTimeout);
         cancelReconnect();
         if (isConnectionEstablished() || getConnectionState() == ConnectionState.CONNECTING) {
@@ -518,6 +576,15 @@ public class PttService extends HumlaService implements SharedPreferences.OnShar
         @Override
         public void onDisconnected(HumlaException e) {
             mMain.post(() -> {
+                if (mPendingConnect != null) {
+                    // Old session closed while switching servers: start the new one, stay foreground.
+                    mBluetooth.onDisconnected();
+                    mSelfTalking = false;
+                    mMain.removeCallbacks(mTxTimeout);
+                    runPendingConnect();
+                    notifyChanged();
+                    return;
+                }
                 mReceiving.clear();
                 mSelfTalking = false;
                 mMain.removeCallbacks(mTxTimeout);
@@ -683,7 +750,7 @@ public class PttService extends HumlaService implements SharedPreferences.OnShar
         mEntry = now;
         if (reconnect) {
             Log.i(TAG, "Managed server changed by policy; reconnecting");
-            connect(this, now);
+            connect(this, now, true);
         } else {
             notifyChanged();
         }
