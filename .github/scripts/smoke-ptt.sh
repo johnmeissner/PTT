@@ -129,5 +129,7 @@ if grep -q "FATAL EXCEPTION" "$OUT/logcat.txt" "$OUT/crash.txt"; then fail "cras
   grep -E "PttService|Humla|BluetoothPtt|ManagedConfig|ClientCertificate|AndroidRuntime" "$OUT/logcat.txt" | tail -60
   echo '```'
 } >> "${GITHUB_STEP_SUMMARY:-/dev/stdout}"
+echo "---- app/audio log ----"
+grep -E "PttService|Humla|humla|AudioOutput|AudioInput|AudioTrack|Opus|UDP|BluetoothPtt|AndroidRuntime" "$OUT/logcat.txt" | grep -v AccessibilityNodeInfoDumper | tail -80
 echo "failures: $FAILS"
 exit $FAILS
