@@ -141,6 +141,7 @@ final class AlertsPage {
             if (i % 2 == 0) {
                 row = new LinearLayout(mActivity);
                 row.setOrientation(LinearLayout.HORIZONTAL);
+                row.setBaselineAligned(false); // two-line labels would otherwise stagger the buttons
                 mButtons.addView(row, new LinearLayout.LayoutParams(
                         LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
             }
@@ -158,7 +159,9 @@ final class AlertsPage {
             else if (preset.level == AlertMessage.Level.NOTICE) b.setIconResource(R.drawable.ic_campaign);
             else b.setIconResource(R.drawable.ic_chat);
             b.setOnClickListener(v -> onPreset(preset));
-            row.addView(b);
+            LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) b.getLayoutParams();
+            lp.height = LinearLayout.LayoutParams.MATCH_PARENT; // same height as its neighbour
+            row.addView(b, lp);
         }
         if (row != null && row.getChildCount() == 1) { // keep the last button half width
             View spacer = new View(mActivity);

@@ -88,7 +88,17 @@ sleep 2; dump online; shot 1-online
 [ "$online" = yes ] && pass "connected (Online)" || fail "did not reach Online"
 
 # Talkgroups listed?
-for tg in Local Radio Trunk; do grep -q "text=\"$tg\"" "$OUT/online.xml" && pass "talkgroup $tg listed" || fail "talkgroup $tg missing"; done
+# The list scrolls: look at the top, then scrolled down (small emulator screen).
+c=$(center online talkgroups)
+if [ -n "$c" ]; then
+  set -- $c
+  adb shell input swipe $1 $(( $2 + 60 )) $1 $(( $2 - 60 )) 300; sleep 1; dump scrolled
+  adb shell input swipe $1 $(( $2 - 60 )) $1 $(( $2 + 60 )) 300; sleep 1
+fi
+for tg in Local Radio Trunk; do
+  grep -q "text=\"$tg\"" "$OUT/online.xml" "$OUT/scrolled.xml" 2>/dev/null && pass "talkgroup $tg listed" || fail "talkgroup $tg missing"
+done
+dump online
 
 # Switch to Local
 tap online "Local"; sleep 3; dump local; shot 2-local

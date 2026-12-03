@@ -716,7 +716,7 @@ public class PttService extends HumlaService implements SharedPreferences.OnShar
         return true;
     }
 
-    private void onMessageReceived(String html, String actorName) {
+    private void onMessageReceived(String html, String actorName, boolean fromServer) {
         AlertMessage m = AlertMessage.parse(html, actorName);
         if (!rememberId(m.id)) return;
         if (m.text.isEmpty() && m.level == AlertMessage.Level.TEXT) return;
@@ -725,7 +725,8 @@ public class PttService extends HumlaService implements SharedPreferences.OnShar
         long now = System.currentTimeMillis();
         String from = TextUtils.isEmpty(m.from) ? "?" : m.from;
         addHistory(new AlertEntry(m.level, m.text, from, where, now, false));
-        mUnread++;
+        // Server notices (e.g. its warning about features this client lacks) don't count as unread.
+        if (!fromServer || m.level != AlertMessage.Level.TEXT) mUnread++;
         if (m.level == AlertMessage.Level.TEXT) {
             notifyChanged();
             return;
@@ -916,7 +917,7 @@ public class PttService extends HumlaService implements SharedPreferences.OnShar
             final String body = message.getMessage();
             mMain.post(() -> {
                 if (actor == selfSession()) return;
-                onMessageReceived(body, actorName);
+                onMessageReceived(body, actorName, actor <= 0);
             });
         }
 
