@@ -130,6 +130,7 @@ class RadioClient:
         self._history: list = []
         self._seen_ids: dict = {}
         self._unread = 0
+        self.rx_packets = 0           # diagnostics
         self._alert: A.Entry | None = None
         self._last_sent = 0.0
         self._last_alarm_sent = 0.0
@@ -568,6 +569,7 @@ class RadioClient:
 
     # ----------------------------------------------------------------- pymumble callbacks (its thread)
     def _on_sound(self, user, chunk):
+        self.rx_packets += 1
         try:
             session, name = user["session"], user["name"]
         except Exception:
@@ -621,3 +623,15 @@ class RadioClient:
     def _add_history(self, e):
         self._history.insert(0, e)
         del self._history[HISTORY_MAX:]
+
+
+    def debug_state(self) -> str:
+        """One line for test logs."""
+        m = self._m
+        try:
+            me = m.users.myself
+            here = [u["name"] for u in m.users.values() if u.get("channel_id") == me.get("channel_id")]
+            return (f"rx_packets={self.rx_packets} my_channel={me.get('channel_id')} users_here={here} "
+                    f"receive_sound={m.receive_sound}")
+        except Exception as e:
+            return f"rx_packets={self.rx_packets} ({e})"

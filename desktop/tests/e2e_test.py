@@ -130,7 +130,8 @@ def main():
     talk = bot("talk", "Local", "4", background=True)
     seen = wait(lambda: radio.snapshot().talker == "Dispatch", 15)
     check(seen, "current talker shows Dispatch")
-    talk.communicate(timeout=60)
+    print("   ", radio.debug_state())
+    print("   talker bot:", talk.communicate(timeout=60)[0].strip().replace("\n", " | ")[-400:])
     check(wait(lambda: radio.snapshot().talker is None and radio.snapshot().last_talker == "Dispatch", 5),
           "last talker shows Dispatch")
 
