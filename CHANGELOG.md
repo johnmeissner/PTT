@@ -3,7 +3,19 @@
 Each GitHub release lists the commits it contains. This file summarises
 notable changes by version line.
 
-## Unreleased → next build
+## Next build
+
+- **Editable quick messages** when MDM/policy doesn't set `alert_buttons`:
+  Alerts tab → **Edit** to add, change, reorder, delete or reset them
+  (long-press a button on Android, right-click on Windows). Each button has a
+  label, message, type (alarm / notice / text), destination (current
+  talkgroup, all channels or a named channel) and "ask before sending".
+  Buttons pushed by MDM stay locked.
+- Alarm length now defaults to **10 seconds** (was 5); "1 minute" added to the
+  Android choices. MDM `alert_duration` still overrides it. Windows installs
+  that had the old 5-second default move to 10 once.
+
+## 1.0.17 – 1.0.26
 
 - **Alerts tab** beside the Radio tab: preset message buttons configurable by
   MDM (`alert_buttons`: label, text, level, target, confirm), a custom message

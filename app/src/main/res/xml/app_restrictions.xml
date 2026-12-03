@@ -159,7 +159,7 @@
         android:restrictionType="integer"
         android:title="@string/r_alert_duration_title"
         android:description="@string/r_alert_duration_desc"
-        android:defaultValue="5" />
+        android:defaultValue="10" />
     <restriction
         android:key="alert_buttons"
         android:restrictionType="bundle_array"

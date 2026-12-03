@@ -62,7 +62,7 @@ DEFAULTS: dict = {
     "minimize_to_tray": True,   # desktop: closing the window keeps the radio running
     "alert_enabled": True,
     "alert_sound": True,
-    "alert_duration": 5,
+    "alert_duration": 10,
     "alerts_tab": True,
     "alert_free_text": True,
     "alert_free_text_level": "choose",
@@ -183,7 +183,17 @@ class Config:
         self._state_path = os.path.join(self.dir, "state.json")
         self._trust_path = os.path.join(self.dir, "trusted-servers.json")
         self.settings: dict = dict(DEFAULTS)
-        self.settings.update(_read_json(self._settings_path) or {})
+        stored = _read_json(self._settings_path) or {}
+        self.settings.update(stored)
+        if stored and int(stored.get("settings_version") or 1) < 2:
+            # 1.0.27: alarm default 5 → 10 s. Older builds saved every default, so a stored 5
+            # is almost always the old default rather than a choice.
+            if stored.get("alert_duration") == 5:
+                self.settings["alert_duration"] = 10
+            self.settings["settings_version"] = 2
+            _write_json(self._settings_path, self.settings)
+        else:
+            self.settings.setdefault("settings_version", 2)
         self.state: dict = _read_json(self._state_path) or {}
         self.policy: dict = {}
         self.reload_policy()
@@ -243,6 +253,24 @@ class Config:
 
     def hide_settings(self) -> bool:
         return bool(_coerce_bool(self.policy.get("hide_settings", False)))
+
+    # ----------------------------------------------------------------- alert buttons
+    def alert_buttons_managed(self) -> bool:
+        """True when the policy sets the quick-message buttons (the user can't edit them)."""
+        return "alert_buttons" in self.policy
+
+    def user_alert_buttons(self):
+        """The user's own quick-message list, or None for the built-in buttons."""
+        v = self.settings.get("user_alert_buttons")
+        return v if isinstance(v, list) else None
+
+    def set_user_alert_buttons(self, buttons):
+        with self._lock:
+            if buttons is None:
+                self.settings.pop("user_alert_buttons", None)
+            else:
+                self.settings["user_alert_buttons"] = list(buttons)
+            self.save()
 
     # ----------------------------------------------------------------- servers
     def managed_servers(self) -> list:

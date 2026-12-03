@@ -165,6 +165,32 @@
     <string name="alertsSendsTo">Sends to</string>
     <string name="alertsQuick">Quick messages</string>
     <string name="alertsNoButtons">No preset messages are configured.</string>
+    <string name="alertsEdit">Edit</string>
+    <string name="alertsEditTitle">Quick messages</string>
+    <string name="alertsEditHint">Tap a message to change it. Use the arrows to reorder.</string>
+    <string name="alertsEditEmpty">No quick messages. Tap Add to create one.</string>
+    <string name="alertsAdd">Add</string>
+    <string name="alertsDone">Done</string>
+    <string name="alertsReset">Reset</string>
+    <string name="alertsResetConfirm">Replace your quick messages with the built-in ones?</string>
+    <string name="alertsMoveUp">Move up</string>
+    <string name="alertsMoveDown">Move down</string>
+    <string name="alertsManagedNote">Quick messages are set by your administrator.</string>
+    <string name="abNew">New quick message</string>
+    <string name="abEdit">Edit quick message</string>
+    <string name="abLabel">Button label</string>
+    <string name="abText">Message sent</string>
+    <string name="abType">Type</string>
+    <string name="abTargetCurrent">Talkgroup I\'m on</string>
+    <string name="abTargetAll">All channels on the server</string>
+    <string name="abTargetNamed">A specific channel</string>
+    <string name="abTargetNameHint">Channel name</string>
+    <string name="abConfirm">Ask before sending</string>
+    <string name="abSave">Save</string>
+    <string name="abDelete">Delete</string>
+    <string name="abDeleteConfirm">Delete \"%1$s\"?</string>
+    <string name="abNeedText">Enter the message to send</string>
+    <string name="abNeedChannel">Enter a channel name</string>
     <string name="alertsCustom">Custom message</string>
     <string name="alertsTypeHint">Type a message</string>
     <string name="alertsTypeFirst">Type a message first</string>
@@ -216,12 +242,14 @@
         <item>5 seconds</item>
         <item>10 seconds</item>
         <item>30 seconds</item>
+        <item>1 minute</item>
     </string-array>
     <string-array name="alertDurationValues" translatable="false">
         <item>3</item>
         <item>5</item>
         <item>10</item>
         <item>30</item>
+        <item>60</item>
     </string-array>
     <string-array name="mediaModeEntries">
         <item>Press to start / stop</item>

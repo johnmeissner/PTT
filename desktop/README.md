@@ -9,6 +9,8 @@ custom messages, alarms and notices — interoperable with the Android apps.
   a Bluetooth LE speaker mic (BTECH BS-22, Inrico, PTT-Z01).
 * **Runs in the tray:** closing the window keeps the radio connected; the tray
   icon turns red while you transmit and green while receiving.
+* **Quick messages:** without a policy, click **Edit** on the Alerts tab (or
+  right-click a button) to add, change, reorder or delete them.
 * **Policy:** an administrator can push servers, alert buttons and settings with
   `%ProgramData%\Radiomesh PTT\policy.json` or the registry — same keys as the
   Android MDM configuration. See [../MDM.md](../MDM.md#windows).

@@ -101,7 +101,9 @@ still recognised. Each phone can send one alarm every 5 seconds.
 
 **Preset buttons — `alert_buttons`** (bundle array). If the policy sets it,
 even to an empty list, it replaces the built-in buttons (Emergency, Need
-backup, Return to base, All clear).
+backup, Return to base, All clear) and users can't change them. If it isn't
+set, users can edit the buttons themselves (Alerts tab → **Edit**, long-press
+on Android, right-click on Windows); setting it later overrides their edits.
 
 | Key | Type | Meaning |
 |---|---|---|
@@ -121,7 +123,7 @@ Custom messages always go to the talkgroup the user is on.
 | `alert_enabled` | bool | `true` | Show the hold-to-alert button on the Radio tab. |
 | `alert_sound` | bool | `true` | Play the alarm/chime for incoming alerts and notices. |
 | `alert_vibrate` | bool | `true` | Vibrate for incoming alerts and notices. |
-| `alert_duration` | integer | `5` | Alarm length in seconds (1–120). The banner stays until dismissed. |
+| `alert_duration` | integer | `10` | Alarm length in seconds (1–120). The banner stays until dismissed. |
 
 ### Bluetooth speaker mics and PTT buttons
 

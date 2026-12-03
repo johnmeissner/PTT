@@ -19,7 +19,9 @@ Windows app has the same radio screen, alerts and policy keys.
   an optional transmit time limit.
 - **Alert button**: hold it to set off an alarm, vibration and a flashing
   banner on every phone in the talkgroup.
-- **Alerts tab**: preset message buttons (set by MDM) and a custom message box.
+- **Alerts tab**: preset message buttons and a custom message box. MDM can set
+  the buttons; without that, users add, change, reorder and delete their own
+  (**Edit**, or long-press a button).
   Messages go out as Mumble text messages; other Radiomesh PTT phones sound a
   siren (alarm) or a chime (notice) and show a banner. Plus a message history.
 - **Talker display** showing who is talking now and who talked last (and when).

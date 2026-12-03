@@ -90,7 +90,7 @@
             android:title="@string/prefAlertVibrate"
             app:iconSpaceReserved="false" />
         <ListPreference
-            android:defaultValue="5"
+            android:defaultValue="10"
             android:entries="@array/alertDurationEntries"
             android:entryValues="@array/alertDurationValues"
             android:key="alert_duration"

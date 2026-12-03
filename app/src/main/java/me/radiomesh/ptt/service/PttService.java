@@ -741,7 +741,7 @@ public class PttService extends HumlaService implements SharedPreferences.OnShar
         boolean vibrate = Prefs.bool(this, Prefs.ALERT_VIBRATE, true);
         if (m.level == AlertMessage.Level.ALARM) {
             if (sound || vibrate) {
-                mAlarm.start(Math.max(1, Prefs.integer(this, Prefs.ALERT_DURATION, 5)), sound, vibrate);
+                mAlarm.start(Math.max(1, Prefs.integer(this, Prefs.ALERT_DURATION, 10)), sound, vibrate);
             }
         } else if (!mAlarm.isRunning()) {
             mAlarm.chime(sound, vibrate);

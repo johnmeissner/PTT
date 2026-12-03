@@ -47,6 +47,7 @@ final class AlertsPage {
     private final TextView mTarget;
     private final LinearLayout mButtons;
     private final TextView mButtonsEmpty;
+    private final MaterialButton mEdit;
     private final View mCustom;
     private final TextInputEditText mText;
     private final MaterialButtonToggleGroup mLevel;
@@ -63,6 +64,8 @@ final class AlertsPage {
         mTarget = root.findViewById(R.id.alertsTarget);
         mButtons = root.findViewById(R.id.alertsButtons);
         mButtonsEmpty = root.findViewById(R.id.alertsButtonsEmpty);
+        mEdit = root.findViewById(R.id.alertsEdit);
+        mEdit.setOnClickListener(v -> AlertButtonsEditor.showList(mActivity, this::reloadPresets));
         mCustom = root.findViewById(R.id.alertsCustom);
         mText = root.findViewById(R.id.alertsText);
         mLevel = root.findViewById(R.id.alertsLevel);
@@ -84,13 +87,20 @@ final class AlertsPage {
 
     /** Re-reads the MDM buttons and custom-message settings. */
     void reloadConfig() {
-        mPresets = AlertButton.load(mActivity);
-        buildPresetButtons();
+        reloadPresets();
         boolean free = Prefs.bool(mActivity, Prefs.ALERT_FREE_TEXT, true);
         mCustom.setVisibility(free ? View.VISIBLE : View.GONE);
         String fixed = Prefs.string(mActivity, Prefs.ALERT_FREE_TEXT_LEVEL, "choose");
         mLevel.setVisibility("choose".equals(fixed) ? View.VISIBLE : View.GONE);
         styleLevelButtons();
+    }
+
+    private void reloadPresets() {
+        mPresets = AlertButton.load(mActivity);
+        boolean managed = AlertButton.isManaged(mActivity);
+        mEdit.setVisibility(managed ? View.GONE : View.VISIBLE);
+        mButtonsEmpty.setText(managed ? R.string.alertsNoButtons : R.string.alertsEditEmpty);
+        buildPresetButtons();
     }
 
     private AlertMessage.Level customLevel() {
@@ -159,6 +169,13 @@ final class AlertsPage {
             else if (preset.level == AlertMessage.Level.NOTICE) b.setIconResource(R.drawable.ic_campaign);
             else b.setIconResource(R.drawable.ic_chat);
             b.setOnClickListener(v -> onPreset(preset));
+            if (!AlertButton.isManaged(mActivity)) {
+                final int index = i;
+                b.setOnLongClickListener(v -> {
+                    AlertButtonsEditor.editOne(mActivity, index, this::reloadPresets);
+                    return true;
+                });
+            }
             LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) b.getLayoutParams();
             lp.height = LinearLayout.LayoutParams.MATCH_PARENT; // same height as its neighbour
             row.addView(b, lp);

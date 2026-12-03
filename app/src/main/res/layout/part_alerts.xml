@@ -40,13 +40,33 @@
                 android:textStyle="bold" />
         </LinearLayout>
 
-        <TextView
-            style="@style/Ptt.SectionLabel"
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="14dp"
-            android:layout_marginBottom="6dp"
-            android:text="@string/alertsQuick" />
+            android:layout_marginTop="8dp"
+            android:gravity="center_vertical"
+            android:minHeight="40dp"
+            android:orientation="horizontal">
+
+            <TextView
+                style="@style/Ptt.SectionLabel"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/alertsQuick" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/alertsEdit"
+                style="@style/Widget.Material3.Button.TextButton.Icon"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:minHeight="36dp"
+                android:text="@string/alertsEdit"
+                android:textColor="@color/accent"
+                app:icon="@drawable/ic_edit"
+                app:iconSize="18dp"
+                app:iconTint="@color/accent" />
+        </LinearLayout>
 
         <LinearLayout
             android:id="@+id/alertsButtons"

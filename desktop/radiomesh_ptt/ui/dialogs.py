@@ -7,11 +7,13 @@ import sys
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QDesktopServices
 from PySide6.QtCore import QUrl
-from PySide6.QtWidgets import (QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFormLayout, QGroupBox,
-                               QHBoxLayout, QLabel, QLineEdit, QListWidget, QListWidgetItem, QMessageBox,
-                               QPushButton, QScrollArea, QSlider, QSpinBox, QVBoxLayout, QWidget)
+from PySide6.QtWidgets import (QButtonGroup, QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFormLayout,
+                               QGroupBox, QHBoxLayout, QLabel, QLineEdit, QListWidget, QListWidgetItem,
+                               QMessageBox, QPlainTextEdit, QPushButton, QRadioButton, QScrollArea, QSlider,
+                               QSpinBox, QVBoxLayout, QWidget)
 
 from .. import __version__, audio
+from .. import alerts as A
 from ..compat import pretty_fingerprint
 from ..config import Server
 from ..hotkey import KEY_CHOICES
@@ -301,6 +303,224 @@ class ServersDialog(QDialog):
         if s:
             self.accept()
             self.on_connect(s)
+
+
+LEVEL_NAMES = {A.ALARM: "Alarm", A.NOTICE: "Notice", A.TEXT: "Text"}
+LEVEL_COLORS = {A.ALARM: S.TX, A.NOTICE: S.ACCENT, A.TEXT: S.OFFLINE}
+
+
+class AlertButtonDialog(QDialog):
+    """Add or change one quick-message button."""
+
+    def __init__(self, parent, preset: A.Preset | None):
+        super().__init__(parent)
+        self.setWindowTitle("Edit quick message" if preset else "New quick message")
+        self.setMinimumWidth(420)
+        self.preset = preset
+        form = QFormLayout(self)
+        self.label = QLineEdit(preset.label if preset else "")
+        self.label.setMaxLength(30)
+        self.label.setPlaceholderText("e.g. Need backup")
+        self.text = QPlainTextEdit(preset.text if preset else "")
+        self.text.setPlaceholderText("The message sent to the other radios")
+        self.text.setFixedHeight(72)
+        form.addRow("Button label", self.label)
+        form.addRow("Message sent", self.text)
+
+        self.level = QComboBox()
+        for k in (A.ALARM, A.NOTICE, A.TEXT):
+            self.level.addItem({A.ALARM: "Alarm (siren on other radios)", A.NOTICE: "Notice (one chime)",
+                                A.TEXT: "Text (silent)"}[k], k)
+        lvl = preset.level if preset else A.NOTICE
+        self.level.setCurrentIndex(self.level.findData(lvl))
+        form.addRow("Type", self.level)
+
+        tw = QWidget()
+        tv = QVBoxLayout(tw)
+        tv.setContentsMargins(0, 0, 0, 0)
+        self.t_group = QButtonGroup(self)
+        self.t_cur = QRadioButton("Talkgroup I'm on")
+        self.t_all = QRadioButton("All channels on the server")
+        self.t_named = QRadioButton("A specific channel:")
+        self.t_name = QLineEdit()
+        self.t_name.setPlaceholderText("Channel name")
+        for i, b in enumerate((self.t_cur, self.t_all, self.t_named)):
+            self.t_group.addButton(b, i)
+        tv.addWidget(self.t_cur)
+        tv.addWidget(self.t_all)
+        nr = QHBoxLayout()
+        nr.addWidget(self.t_named)
+        nr.addWidget(self.t_name, 1)
+        tv.addLayout(nr)
+        target = preset.target if preset else ""
+        if target.lower() == A.TARGET_ALL:
+            self.t_all.setChecked(True)
+        elif target:
+            self.t_named.setChecked(True)
+            self.t_name.setText(target)
+        else:
+            self.t_cur.setChecked(True)
+        self.t_group.idToggled.connect(lambda *_: self._targets())
+        self._targets()
+        form.addRow("Sends to", tw)
+
+        self.confirm = QCheckBox("Ask before sending")
+        self.confirm.setChecked(preset.confirm if preset else lvl == A.ALARM)
+        self._confirm_touched = preset is not None
+        self.confirm.clicked.connect(lambda: setattr(self, "_confirm_touched", True))
+        self.level.currentIndexChanged.connect(self._level_changed)
+        form.addRow("", self.confirm)
+
+        bb = QDialogButtonBox(QDialogButtonBox.Save | QDialogButtonBox.Cancel)
+        bb.button(QDialogButtonBox.Save).setObjectName("primary")
+        bb.accepted.connect(self._ok)
+        bb.rejected.connect(self.reject)
+        form.addRow(bb)
+
+    def _targets(self):
+        self.t_name.setEnabled(self.t_named.isChecked())
+
+    def _level_changed(self):
+        if not self._confirm_touched:  # alarms ask first unless the user chose otherwise
+            self.confirm.setChecked(self.level.currentData() == A.ALARM)
+
+    def _ok(self):
+        text = self.text.toPlainText().strip() or self.label.text().strip()
+        if not text:
+            self.text.setFocus()
+            QMessageBox.information(self, self.windowTitle(), "Enter the message to send.")
+            return
+        if self.t_named.isChecked():
+            target = self.t_name.text().strip()
+            if not target:
+                self.t_name.setFocus()
+                return
+        elif self.t_all.isChecked():
+            target = A.TARGET_ALL
+        else:
+            target = A.TARGET_CURRENT
+        self.preset = A.Preset(self.label.text().strip() or text, " ".join(text.split()),
+                               self.level.currentData(), target, self.confirm.isChecked())
+        self.accept()
+
+
+class AlertButtonsDialog(QDialog):
+    """The quick-message buttons, editable when the policy doesn't set ``alert_buttons``.
+    Changes are saved as they are made."""
+
+    def __init__(self, parent, cfg, on_change, edit_index: int | None = None):
+        super().__init__(parent)
+        self.cfg, self.on_change = cfg, on_change
+        self.presets = A.load_presets(cfg.policy, cfg.user_alert_buttons())
+        self.setWindowTitle("Quick messages")
+        self.resize(460, 440)
+        v = QVBoxLayout(self)
+        hint = QLabel("Double-click a message to change it. Use the arrows to reorder.")
+        hint.setStyleSheet(f"color:{S.MUTED};")
+        hint.setWordWrap(True)
+        v.addWidget(hint)
+        self.list = QListWidget()
+        self.list.setStyleSheet(f"QListWidget::item{{padding:8px;border-radius:8px;}}"
+                                f"QListWidget::item:selected{{background:{S.SURFACE_HIGH};}}")
+        self.list.itemDoubleClicked.connect(lambda _: self._edit())
+        self.list.currentRowChanged.connect(lambda *_: self._update())
+        v.addWidget(self.list, 1)
+        row = QHBoxLayout()
+        self.b_add = QPushButton("Add")
+        self.b_edit = QPushButton("Edit")
+        self.b_del = QPushButton("Delete")
+        self.b_up = QPushButton()
+        self.b_up.setIcon(S.icon("up"))
+        self.b_up.setToolTip("Move up")
+        self.b_down = QPushButton()
+        self.b_down.setIcon(S.icon("down"))
+        self.b_down.setToolTip("Move down")
+        for b in (self.b_add, self.b_edit, self.b_del, self.b_up, self.b_down):
+            row.addWidget(b)
+        row.addStretch(1)
+        self.b_reset = QPushButton("Reset")
+        self.b_reset.setToolTip("Go back to the built-in messages")
+        row.addWidget(self.b_reset)
+        v.addLayout(row)
+        bb = QDialogButtonBox(QDialogButtonBox.Close)
+        bb.button(QDialogButtonBox.Close).setText("Done")
+        bb.rejected.connect(self.accept)
+        v.addWidget(bb)
+        self.b_add.clicked.connect(self._add)
+        self.b_edit.clicked.connect(self._edit)
+        self.b_del.clicked.connect(self._delete)
+        self.b_up.clicked.connect(lambda: self._move(-1))
+        self.b_down.clicked.connect(lambda: self._move(1))
+        self.b_reset.clicked.connect(self._reset)
+        self._fill(0)
+        if edit_index is not None and 0 <= edit_index < len(self.presets):
+            self.list.setCurrentRow(edit_index)
+
+    def _fill(self, select: int = -1):
+        self.list.clear()
+        for p in self.presets:
+            to = ""
+            if p.target:
+                to = "  → " + ("all channels" if p.target.lower() == A.TARGET_ALL else p.target)
+            it = QListWidgetItem(S.icon({A.ALARM: "alert", A.NOTICE: "campaign", A.TEXT: "chat"}[p.level],
+                                        LEVEL_COLORS[p.level]),
+                                 f"{p.label}\n{LEVEL_NAMES[p.level]}{to} · {p.text}")
+            self.list.addItem(it)
+        if self.list.count():
+            self.list.setCurrentRow(max(0, min(select, self.list.count() - 1)))
+        self._update()
+
+    def _update(self):
+        i = self.list.currentRow()
+        has = 0 <= i < len(self.presets)
+        self.b_edit.setEnabled(has)
+        self.b_del.setEnabled(has)
+        self.b_up.setEnabled(has and i > 0)
+        self.b_down.setEnabled(has and i < len(self.presets) - 1)
+
+    def _save(self, select: int):
+        self.cfg.set_user_alert_buttons(A.presets_to_json(self.presets))
+        self._fill(select)
+        self.on_change()
+
+    def _add(self):
+        d = AlertButtonDialog(self, None)
+        if d.exec():
+            self.presets.append(d.preset)
+            self._save(len(self.presets) - 1)
+
+    def edit_row(self, i: int):
+        if not 0 <= i < len(self.presets):
+            return
+        d = AlertButtonDialog(self, self.presets[i])
+        if d.exec():
+            self.presets[i] = d.preset
+            self._save(i)
+
+    def _edit(self):
+        self.edit_row(self.list.currentRow())
+
+    def _delete(self):
+        i = self.list.currentRow()
+        if 0 <= i < len(self.presets) and QMessageBox.question(
+                self, "Quick messages", f"Delete \"{self.presets[i].label}\"?") == QMessageBox.Yes:
+            del self.presets[i]
+            self._save(i)
+
+    def _move(self, delta: int):
+        i = self.list.currentRow()
+        j = i + delta
+        if 0 <= i < len(self.presets) and 0 <= j < len(self.presets):
+            self.presets[i], self.presets[j] = self.presets[j], self.presets[i]
+            self._save(j)
+
+    def _reset(self):
+        if QMessageBox.question(self, "Quick messages",
+                                "Replace your quick messages with the built-in ones?") == QMessageBox.Yes:
+            self.cfg.set_user_alert_buttons(None)
+            self.presets = A.load_presets(self.cfg.policy, None)
+            self._fill(0)
+            self.on_change()
 
 
 def ask_trust(parent, problem) -> bool:

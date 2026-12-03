@@ -236,7 +236,19 @@ class MainWindow(QMainWindow):
         row.addWidget(self.al_target, 1)
         v.addLayout(row)
         v.addSpacing(10)
-        v.addWidget(section("Quick messages"))
+        qr = QHBoxLayout()
+        qr.addWidget(section("Quick messages"), 1)
+        self.preset_edit = QPushButton(" Edit")
+        self.preset_edit.setIcon(S.icon("edit", S.ACCENT))
+        self.preset_edit.setIconSize(QSize(16, 16))
+        self.preset_edit.setCursor(Qt.PointingHandCursor)
+        self.preset_edit.setToolTip("Add, change or reorder the quick messages")
+        self.preset_edit.setStyleSheet(f"QPushButton{{background:transparent;border:none;color:{S.ACCENT};"
+                                       f"font-weight:700;padding:4px 8px;}}"
+                                       f"QPushButton:hover{{background:{S.SURFACE_HIGH};border-radius:6px;}}")
+        self.preset_edit.clicked.connect(lambda: self._edit_presets())
+        qr.addWidget(self.preset_edit)
+        v.addLayout(qr)
         self.preset_grid = QGridLayout()
         self.preset_grid.setSpacing(8)
         v.addLayout(self.preset_grid)
@@ -307,7 +319,11 @@ class MainWindow(QMainWindow):
             w = self.preset_grid.takeAt(0).widget()
             if w:
                 w.deleteLater()
-        presets = A.load_presets(self.cfg.policy)
+        managed = self.cfg.alert_buttons_managed()
+        presets = A.load_presets(self.cfg.policy, self.cfg.user_alert_buttons())
+        self.preset_edit.setVisible(not managed)
+        self.preset_empty.setText("No preset messages are configured." if managed else
+                                  "No quick messages. Click Edit to add one.")
         self.preset_empty.setVisible(not presets)
         colors = {A.ALARM: S.TX, A.NOTICE: S.ACCENT_DARK, A.TEXT: S.SURFACE_HIGH}
         icons = {A.ALARM: "alert", A.NOTICE: "campaign", A.TEXT: "chat"}
@@ -326,8 +342,22 @@ class MainWindow(QMainWindow):
                             f"font-size:15px;font-weight:700;padding:8px;}}"
                             f"QPushButton:disabled{{background:{S.SURFACE};color:{S.MUTED};}}")
             b.clicked.connect(lambda _=False, p=p: self._preset(p))
+            if not managed:
+                b.setContextMenuPolicy(Qt.CustomContextMenu)
+                b.customContextMenuRequested.connect(lambda _pos, i=i: self._edit_presets(i))
+                b.setToolTip("Right-click to edit")
             self.preset_grid.addWidget(b, i // 2, i % 2)
             self.preset_buttons.append(b)
+
+    def _edit_presets(self, index: int | None = None):
+        from .dialogs import AlertButtonsDialog
+
+        if self.cfg.alert_buttons_managed():
+            return
+        d = AlertButtonsDialog(self, self.cfg, lambda: (self._build_presets(), self.refresh()), index)
+        if index is not None:  # right-click on a button: straight to its editor
+            QTimer.singleShot(0, lambda: d.edit_row(index))
+        d.exec()
 
     def _custom_level(self):
         fixed = self.cfg.get("alert_free_text_level")

@@ -33,6 +33,9 @@ PATHS = {
     "chat": "M20,2L4,2c-1.1,0 -1.99,0.9 -1.99,2L2,22l4,-4h14c1.1,0 2,-0.9 2,-2L22,4c0,-1.1 -0.9,-2 -2,-2zM6,9h12v2L6,11L6,9zM14,14L6,14v-2h8v2zM18,8L6,8L6,6h12v2z",
     "send": "M2.01,21L23,12 2.01,3 2,10l15,2 -15,2z",
     "radio": "M8,1h2v5h-2zM7,6h10a1,1 0,0 1,1 1v14a1,1 0,0 1,-1 1h-10a1,1 0,0 1,-1 -1v-14a1,1 0,0 1,1 -1zM8.5,8.5h7v3.5h-7zM8.5,14h7v1.2h-7zM8.5,16.4h7v1.2h-7zM8.5,18.8h7v1.2h-7z",
+    "edit": "M3,17.25V21h3.75L17.81,9.94l-3.75,-3.75L3,17.25zM20.71,7.04c0.39,-0.39 0.39,-1.02 0,-1.41l-2.34,-2.34c-0.39,-0.39 -1.02,-0.39 -1.41,0l-1.83,1.83 3.75,3.75 1.83,-1.83z",
+    "up": "M7.41,15.41L12,10.83l4.59,4.58L18,14l-6,-6 -6,6z",
+    "down": "M7.41,8.59L12,13.17l4.59,-4.58L18,10l-6,6 -6,-6 1.41,-1.41z",
     "lock": "M18,8h-1V6c0,-2.76 -2.24,-5 -5,-5S7,3.24 7,6v2H6c-1.1,0 -2,0.9 -2,2v10c0,1.1 0.9,2 2,2h12c1.1,0 2,-0.9 2,-2V10c0,-1.1 -0.9,-2 -2,-2zM12,17c-1.1,0 -2,-0.9 -2,-2s0.9,-2 2,-2 2,0.9 2,2 -0.9,2 -2,2zM15.1,8H8.9V6c0,-1.71 1.39,-3.1 3.1,-3.1 1.71,0 3.1,1.39 3.1,3.1v2z",
 }
 
@@ -113,6 +116,9 @@ QCheckBox {{ spacing: 10px; padding: 4px 0; }}
 QCheckBox::indicator {{ width: 18px; height: 18px; border-radius: 4px; border: 2px solid {MUTED}; background: transparent; }}
 QCheckBox::indicator:checked {{ background: {ACCENT}; border-color: {ACCENT}; image: url(CHECK_SVG); }}
 QCheckBox:disabled {{ color: {MUTED}; }}
+QRadioButton {{ spacing: 10px; padding: 4px 0; }}
+QRadioButton::indicator {{ width: 14px; height: 14px; border-radius: 9px; border: 2px solid {MUTED}; background: transparent; }}
+QRadioButton::indicator:checked {{ border: 2px solid {ACCENT}; background: qradialgradient(cx:0.5, cy:0.5, radius:0.5, fx:0.5, fy:0.5, stop:0 {ACCENT}, stop:0.55 {ACCENT}, stop:0.6 transparent); }}
 QSlider::groove:horizontal {{ height: 4px; background: {DIVIDER}; border-radius: 2px; }}
 QSlider::handle:horizontal {{ background: {ACCENT}; width: 16px; height: 16px; margin: -6px 0; border-radius: 8px; }}
 QSlider::sub-page:horizontal {{ background: {ACCENT}; border-radius: 2px; }}

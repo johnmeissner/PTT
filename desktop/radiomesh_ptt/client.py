@@ -615,7 +615,7 @@ class RadioClient:
                 self._alert = e
         if p.level == A.ALARM:
             if self.cfg.get("alert_sound"):
-                self.audio.siren(max(1, int(self.cfg.get("alert_duration") or 5)))
+                self.audio.siren(max(1, int(self.cfg.get("alert_duration") or 10)))
         elif p.level == A.NOTICE and not self.audio.siren_on and self.cfg.get("alert_sound"):
             self.audio.play("notice")
         self.events.put(("alert" if p.level != A.TEXT else "text", e))

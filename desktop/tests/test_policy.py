@@ -50,5 +50,33 @@ p = A.load_presets(cfg.policy)
 check([(x.label, x.level, x.target, x.confirm) for x in p] ==
       [("Structure fire", "alarm", "All Call", True), ("On scene", "text", "", False)], "alert buttons")
 check(not cfg.allow_user_servers(), "allow_user_servers false")
+check(cfg.alert_buttons_managed(), "policy buttons are not editable")
+check(A.load_presets(cfg.policy, [{"label": "Mine", "text": "x"}])[0].label == "Structure fire",
+      "policy buttons win over the user's own list")
+
+# Without a policy: the user's own buttons, and the alarm default
+os.remove(os.environ["RADIOMESH_PTT_POLICY"])
+cfg.reload_policy()
+check(not cfg.alert_buttons_managed() and cfg.user_alert_buttons() is None, "unmanaged: built-in buttons")
+check(cfg.get("alert_duration") == 10, "alarm length defaults to 10 s")
+check([x.label for x in A.load_presets(cfg.policy, cfg.user_alert_buttons())] ==
+      [x.label for x in A.DEFAULT_PRESETS], "defaults when the user hasn't edited")
+mine = [A.Preset("Medic", "Need a medic", A.ALARM, "All Call", True), A.Preset("10-4", "Copy", A.TEXT)]
+cfg.set_user_alert_buttons(A.presets_to_json(mine))
+cfg2 = Config()
+got = A.load_presets(cfg2.policy, cfg2.user_alert_buttons())
+check(got == mine, f"user buttons saved and reloaded: {got}")
+cfg2.set_user_alert_buttons([])
+check(A.load_presets(Config().policy, Config().user_alert_buttons()) == [], "empty user list = no buttons")
+cfg2.set_user_alert_buttons(None)
+check(len(A.load_presets({}, Config().user_alert_buttons())) == 4, "reset to built-in buttons")
+
+# Settings saved by 1.0.26 and older (every default written, alarm 5 s) move to 10 s once
+with open(os.path.join(home, "settings.json"), "w") as f:
+    json.dump({"defaultUsername": "Old", "alert_duration": 5, "tx_tones": True}, f)
+c3 = Config()
+check(c3.get("alert_duration") == 10 and c3.settings.get("settings_version") == 2, "old 5 s default migrated")
+c3.set("alert_duration", 5)
+check(Config().get("alert_duration") == 5, "a 5 s choice made after the update sticks")
 print(f"failures: {fails}")
 sys.exit(1 if fails else 0)

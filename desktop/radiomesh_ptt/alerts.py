@@ -126,12 +126,9 @@ DEFAULT_PRESETS = [
 EMERGENCY_TEXT = DEFAULT_PRESETS[0].text
 
 
-def load_presets(policy: dict) -> list:
-    """``alert_buttons`` from the policy (an empty list hides them), else the defaults."""
-    if "alert_buttons" not in policy:
-        return list(DEFAULT_PRESETS)
+def _presets_from(items) -> list:
     out = []
-    for b in policy.get("alert_buttons") or []:
+    for b in items or []:
         if not isinstance(b, dict):
             continue
         text = str(b.get("text") or "").strip() or str(b.get("label") or "").strip()
@@ -145,6 +142,21 @@ def load_presets(policy: dict) -> list:
         out.append(Preset(label, text, level, str(b.get("target") or "").strip(),
                           bool(confirm) if confirm is not None else level == ALARM))
     return out
+
+
+def load_presets(policy: dict, user=None) -> list:
+    """``alert_buttons`` from the policy (an empty list hides them); else the user's own list
+    (edited in the app); else the defaults."""
+    if "alert_buttons" in policy:
+        return _presets_from(policy.get("alert_buttons"))
+    if isinstance(user, list):
+        return _presets_from(user)
+    return list(DEFAULT_PRESETS)
+
+
+def presets_to_json(presets) -> list:
+    return [{"label": p.label, "text": p.text, "level": p.level, "target": p.target, "confirm": p.confirm}
+            for p in presets]
 
 
 @dataclass

@@ -226,6 +226,18 @@ grep -q "rmptt:alarm:v1;from=Unit%207" "$OUT/listen-tab.txt" && grep -q "need im
   && pass "preset alarm sent" || fail "preset alarm not received by monitor"
 grep -q "rmptt:text:v1;from=Unit%207" "$OUT/listen-tab.txt" && grep -q "Gate code 4471" "$OUT/listen-tab.txt" \
   && pass "custom text message sent" || fail "custom message not received by monitor"
+# Edit quick messages (no MDM alert_buttons in this test): add one through the editor
+dump edit0; tap edit0 alertsEdit; sleep 2; dump edit-list; shot 8f-edit-list
+grep -q 'text="Need backup"' "$OUT/edit-list.xml" && grep -q "editRowUp" "$OUT/edit-list.xml" \
+  && pass "quick-message editor lists the buttons" || fail "quick-message editor didn't open"
+tap edit-list "Add"; sleep 2; dump edit-new
+tap edit-new abLabel; sleep 1; adb shell input text "Medic"; sleep 1
+tap edit-new abText; sleep 1; adb shell input text "Need%sa%smedic"; sleep 1
+adb shell input keyevent KEYCODE_BACK; sleep 1
+dump edit-new2; tap edit-new2 abLevelText; sleep 1; shot 8g-edit-one; dump edit-new3; tap edit-new3 "Save"; sleep 2
+dump edit-list2; grep -q 'text="Medic"' "$OUT/edit-list2.xml" && pass "new quick message saved" || fail "new quick message not in the list"
+tap edit-list2 "Done"; sleep 2; dump edited; shot 8h-edited
+grep -q 'text="Medic"' "$OUT/edited.xml" && pass "new quick message button on the Alerts tab" || fail "edited button not shown"
 dump back-radio; tap back-radio "Radio"; sleep 1
 
 # Rotate for a landscape screenshot, then back
