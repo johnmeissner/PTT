@@ -22,11 +22,19 @@ CHANNELS = ["Local", "Radio", "Trunk"]
 
 
 def connect(user, password="", debug=False):
-    m = pymumble.Mumble(HOST, user, port=PORT, password=password, reconnect=False, debug=debug)
-    m.set_receive_sound(False)
-    m.start()
-    m.is_ready()
-    return m
+    # Retry: right after a bot with the same name left, the server may still hold its session
+    # ("username already in use") for a moment.
+    from pymumble_py3.constants import PYMUMBLE_CONN_STATE_CONNECTED
+    for attempt in range(8):
+        m = pymumble.Mumble(HOST, user, port=PORT, password=password, reconnect=False, debug=debug)
+        m.set_receive_sound(False)
+        m.start()
+        m.is_ready()
+        if m.connected == PYMUMBLE_CONN_STATE_CONNECTED:
+            return m
+        print(f"connect as {user} failed (attempt {attempt + 1}); retrying", flush=True)
+        time.sleep(2)
+    raise SystemExit(f"could not connect as {user}")
 
 
 def setup():
