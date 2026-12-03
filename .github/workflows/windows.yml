@@ -56,9 +56,11 @@ jobs:
         working-directory: desktop
         run: |
           export RADIOMESH_SELFTEST_OUT="$RUNNER_TEMP/selftest.txt"
-          timeout 120 "dist/Radiomesh PTT/Radiomesh PTT.exe" --selftest || echo "exit code $?"
+          code=0
+          timeout 120 "dist/Radiomesh PTT/Radiomesh PTT.exe" --selftest || code=$?
           cat "$RUNNER_TEMP/selftest.txt" || { echo "::error::self-test produced no output"; exit 1; }
           grep -q "selftest ok" "$RUNNER_TEMP/selftest.txt" || { echo "::error::self-test failed"; exit 1; }
+          [ "$code" = 0 ] || { echo "::error::the app exited with code $code (crash on exit?)"; exit 1; }
           cat "$RUNNER_TEMP/selftest.txt" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Installer (Inno Setup) and portable zip

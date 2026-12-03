@@ -229,7 +229,9 @@ def selftest() -> int:
     os.environ["RADIOMESH_PTT_HOME"] = tempfile.mkdtemp()
     import threading
 
-    threading.Timer(60, lambda: os._exit(3)).start()  # never hang a CI runner
+    dog = threading.Timer(60, lambda: os._exit(3))  # never hang a CI runner
+    dog.daemon = True
+    dog.start()
     app = QApplication(sys.argv)
     app.setStyleSheet(S.stylesheet())
     ctl = AppController(app, minimized=True, interactive=False)
@@ -242,7 +244,8 @@ def selftest() -> int:
     if out:  # the windowed exe has no console
         with open(out, "w", encoding="utf-8") as f:
             f.write(msg + "\n")
-    os._exit(0)  # don't wait for audio/BLE threads
+    del ctl
+    return 0
 
 
 def main(argv=None) -> int:
