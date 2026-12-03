@@ -181,6 +181,8 @@ final class AlertsPage {
             row.addView(b, lp);
         }
         if (row != null && row.getChildCount() == 1) { // keep the last button half width
+            // Alone in its row, MATCH_PARENT would size the button to the 1px spacer.
+            row.getChildAt(0).getLayoutParams().height = LinearLayout.LayoutParams.WRAP_CONTENT;
             View spacer = new View(mActivity);
             row.addView(spacer, new LinearLayout.LayoutParams(0, 1, 1f));
         }

@@ -14,6 +14,8 @@ notable changes by version line.
 - Alarm length now defaults to **10 seconds** (was 5); "1 minute" added to the
   Android choices. MDM `alert_duration` still overrides it. Windows installs
   that had the old 5-second default move to 10 once.
+- Fixed (Android): with an odd number of quick messages the last button was
+  squashed to a sliver.
 
 ## 1.0.17 – 1.0.26
 
