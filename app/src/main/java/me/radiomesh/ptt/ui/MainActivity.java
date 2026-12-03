@@ -84,6 +84,9 @@ public class MainActivity extends AppCompatActivity implements PttService.Listen
     private TalkgroupAdapter mAdapter;
     private TextView mLcdTalkgroup, mLcdState, mLcdTalker, mLcdTalkerLabel, mLcdLast;
     private PttButtonView mPtt;
+    private View mAlertBox, mAlertButton, mAlertBanner;
+    private TextView mAlertTitle, mAlertText;
+    private android.animation.ValueAnimator mAlertFlash;
 
     private final Runnable mTicker = new Runnable() {
         @Override
@@ -160,6 +163,39 @@ public class MainActivity extends AppCompatActivity implements PttService.Listen
         });
         mEmpty.setOnClickListener(v -> onEmptyClicked());
 
+        mAlertBox = findViewById(R.id.alertBox);
+        mAlertButton = findViewById(R.id.alertButton);
+        mAlertBanner = findViewById(R.id.alertBanner);
+        mAlertTitle = findViewById(R.id.alertBannerTitle);
+        mAlertText = findViewById(R.id.alertBannerText);
+        // Hold to send, so it can't go off by accident; a tap explains that.
+        mAlertButton.setOnClickListener(v ->
+                Toast.makeText(this, R.string.alertHoldHint, Toast.LENGTH_SHORT).show());
+        mAlertButton.setOnLongClickListener(v -> {
+            if (mService == null) return true;
+            v.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);
+            switch (mService.sendAlert()) {
+                case SENT: {
+                    PttService.Talkgroup tg = mService.getCurrentTalkgroup();
+                    Toast.makeText(this, getString(R.string.alertSent, tg != null ? tg.name : ""),
+                            Toast.LENGTH_SHORT).show();
+                    break;
+                }
+                case TOO_SOON:
+                    Toast.makeText(this, R.string.alertTooSoon, Toast.LENGTH_SHORT).show();
+                    break;
+                case OFFLINE:
+                    Toast.makeText(this, R.string.alertOffline, Toast.LENGTH_SHORT).show();
+                    break;
+                default:
+                    Toast.makeText(this, R.string.alertFailed, Toast.LENGTH_SHORT).show();
+            }
+            return true;
+        });
+        findViewById(R.id.alertDismiss).setOnClickListener(v -> {
+            if (mService != null) mService.dismissAlert();
+        });
+
         // Volume keys control the stream the radio plays on.
         setVolumeControlStream(Prefs.bool(this, Prefs.BT_AUTO_SCO, false)
                 ? AudioManager.STREAM_VOICE_CALL : AudioManager.STREAM_MUSIC);
@@ -200,6 +236,7 @@ public class MainActivity extends AppCompatActivity implements PttService.Listen
             unregisterReceiver(mRestrictionsReceiver);
         } catch (IllegalArgumentException ignored) {
         }
+        if (mAlertFlash != null) mAlertFlash.cancel();
         if (mService != null) mService.removeListener(this);
         unbindService(mConnection);
         super.onDestroy();
@@ -443,11 +480,43 @@ public class MainActivity extends AppCompatActivity implements PttService.Listen
         }
         renderLastTalker();
 
+        // Alerts
+        mAlertBox.setVisibility(Prefs.bool(this, Prefs.ALERT_ENABLED, true) ? View.VISIBLE : View.GONE);
+        mAlertButton.setEnabled(online);
+        mAlertBox.setAlpha(online ? 1f : 0.45f);
+        renderAlert(s == null ? null : s.getActiveAlert());
+
         // PTT button
         mPtt.setEnabled(online);
         mPtt.setMode(!online ? PttButtonView.Mode.OFFLINE : tx ? PttButtonView.Mode.TRANSMIT
                 : rx ? PttButtonView.Mode.RECEIVE : PttButtonView.Mode.IDLE);
         invalidateOptionsMenu();
+    }
+
+    private void renderAlert(PttService.Alert a) {
+        if (a == null) {
+            mAlertBanner.setVisibility(View.GONE);
+            if (mAlertFlash != null) {
+                mAlertFlash.cancel();
+                mAlertFlash = null;
+            }
+            return;
+        }
+        mAlertBanner.setVisibility(View.VISIBLE);
+        mAlertTitle.setText(getString(R.string.alertFrom, a.from));
+        String when = DateUtils.formatDateTime(this, a.time, DateUtils.FORMAT_SHOW_TIME);
+        mAlertText.setText(a.talkgroup != null ? getString(R.string.alertWhere, a.talkgroup, when) : when);
+        if (mAlertFlash == null) {
+            int red = ContextCompat.getColor(this, R.color.tx);
+            int dark = 0xFF6E1010;
+            mAlertFlash = android.animation.ValueAnimator.ofArgb(red, dark);
+            mAlertFlash.setDuration(450);
+            mAlertFlash.setRepeatMode(android.animation.ValueAnimator.REVERSE);
+            mAlertFlash.setRepeatCount(android.animation.ValueAnimator.INFINITE);
+            mAlertFlash.addUpdateListener(an -> mAlertBanner.getBackground().mutate()
+                    .setTint((int) an.getAnimatedValue()));
+            mAlertFlash.start();
+        }
     }
 
     private void renderLastTalker() {

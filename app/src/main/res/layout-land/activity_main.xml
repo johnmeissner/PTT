@@ -29,6 +29,8 @@
                 android:layout_height="0dp"
                 android:layout_weight="1" />
 
+            <include layout="@layout/part_alert_banner" />
+
             <include layout="@layout/part_lcd" />
         </LinearLayout>
 
@@ -43,6 +45,8 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_gravity="center" />
+
+        <include layout="@layout/part_alert_button" />
         </FrameLayout>
     </LinearLayout>
 </LinearLayout>

@@ -109,6 +109,10 @@ public final class ManagedConfig {
         bool(Prefs.RX_TONES);
         bool(Prefs.VIBRATE);
         integer(Prefs.TX_TIMEOUT, 0, 3600, true);
+        bool(Prefs.ALERT_ENABLED);
+        bool(Prefs.ALERT_SOUND);
+        bool(Prefs.ALERT_VIBRATE);
+        integer(Prefs.ALERT_DURATION, 1, 120, true);
         bool(Prefs.HALF_DUPLEX);
         integer(Prefs.INPUT_BITRATE, 8000, 96000, true);
         choice(Prefs.FRAMES_PER_PACKET, "1", "2", "4", "6");

@@ -65,6 +65,26 @@ Only keys present in the policy are applied. With `lock_managed_settings`
 | `preprocessor_enabled` | bool | `true` | Noise suppression / AGC. |
 | `inputVolume` | integer | `100` | Microphone volume %, 0–200. |
 
+### Alerts
+
+Holding the alert button sends an alert to everyone in the current talkgroup:
+their phones play an alarm (on the alarm volume), vibrate, show a flashing
+banner with who sent it, and post a high-priority notification. The banner
+stays until dismissed.
+
+An alert is a channel text message, `🚨 ALERT from <name> [ptt-alert]`, so it
+also shows as text in desktop Mumble clients and is carried between nodes by
+the mesh's linked-room text bridge. Any message containing `[ptt-alert]` sets
+off the alarm, so a dispatcher on a desktop client can raise one by typing it.
+Alerts are limited to one every 5 seconds per phone.
+
+| Key | Type | Default | Meaning |
+|---|---|---|---|
+| `alert_enabled` | bool | `true` | Show the alert button. Incoming alerts always work. |
+| `alert_sound` | bool | `true` | Play the alarm for incoming alerts. |
+| `alert_vibrate` | bool | `true` | Vibrate for incoming alerts. |
+| `alert_duration` | integer | `5` | Alarm length in seconds (1–120). |
+
 ### Bluetooth speaker mics and PTT buttons
 
 Ported from the Radio app; same keys and the same device support.

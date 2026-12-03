@@ -7,6 +7,8 @@ for MDM-managed Android phones. App ID **`me.radiomesh.ptt.mdm`**.
   talkgroups (or just the ones the MDM policy names). Tap one to switch.
 - **Big PTT button** with talk-permit tones, toggle mode, hardware PTT keys and
   an optional transmit time limit.
+- **Alert button**: hold it to set off an alarm, vibration and a flashing
+  banner on every phone in the talkgroup.
 - **Talker display** showing who is talking now and who talked last (and when).
   No user lists — it behaves like a radio.
 - **MDM managed configuration**: servers with passwords, talkgroup lists,

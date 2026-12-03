@@ -139,6 +139,28 @@
         android:description="@string/r_tx_timeout_desc"
         android:defaultValue="0" />
     <restriction
+        android:key="alert_enabled"
+        android:restrictionType="bool"
+        android:title="@string/r_alert_enabled_title"
+        android:description="@string/r_alert_enabled_desc"
+        android:defaultValue="true" />
+    <restriction
+        android:key="alert_sound"
+        android:restrictionType="bool"
+        android:title="@string/r_alert_sound_title"
+        android:defaultValue="true" />
+    <restriction
+        android:key="alert_vibrate"
+        android:restrictionType="bool"
+        android:title="@string/r_alert_vibrate_title"
+        android:defaultValue="true" />
+    <restriction
+        android:key="alert_duration"
+        android:restrictionType="integer"
+        android:title="@string/r_alert_duration_title"
+        android:description="@string/r_alert_duration_desc"
+        android:defaultValue="5" />
+    <restriction
         android:key="half_duplex"
         android:restrictionType="bool"
         android:title="@string/r_half_duplex_title"

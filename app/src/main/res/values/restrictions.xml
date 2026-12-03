@@ -68,4 +68,10 @@
     <string-array name="r_audio_per_packet_values" translatable="false"><item>1</item><item>2</item><item>4</item><item>6</item></string-array>
     <string-array name="r_bt_media_button_mode_entries"><item>Press to start / stop</item><item>Hold to talk</item></string-array>
     <string-array name="r_bt_media_button_mode_values" translatable="false"><item>toggle</item><item>hold</item></string-array>
+    <string name="r_alert_enabled_title">Show alert button</string>
+    <string name="r_alert_enabled_desc">Hold-to-send button that sets off an alarm on every phone in the talkgroup. Incoming alerts work either way.</string>
+    <string name="r_alert_sound_title">Alarm sound for incoming alerts</string>
+    <string name="r_alert_vibrate_title">Vibrate for incoming alerts</string>
+    <string name="r_alert_duration_title">Alarm length (seconds)</string>
+    <string name="r_alert_duration_desc">1 to 120.</string>
 </resources>

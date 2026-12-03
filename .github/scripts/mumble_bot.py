@@ -3,7 +3,8 @@
 
   mumble_bot.py setup              -> as SuperUser, create channels Local, Radio, Trunk
   mumble_bot.py talk <channel> <s> -> as "Dispatch", join <channel>, send <s> seconds of tone
-  mumble_bot.py listen <channel> <s> -> as "Monitor", join <channel>, report who it heard
+  mumble_bot.py listen <channel> <s> -> as "Monitor", join <channel>, report who it heard + texts
+  mumble_bot.py alert <channel>    -> as "Dispatch", send an alert message to <channel>
 """
 import math
 import os
@@ -12,7 +13,7 @@ import sys
 import time
 
 import pymumble_py3 as pymumble
-from pymumble_py3.constants import PYMUMBLE_CLBK_SOUNDRECEIVED
+from pymumble_py3.constants import PYMUMBLE_CLBK_SOUNDRECEIVED, PYMUMBLE_CLBK_TEXTMESSAGERECEIVED
 
 HOST = os.environ.get("MUMBLE_HOST", "127.0.0.1")
 PORT = int(os.environ.get("MUMBLE_PORT", "64738"))  # read at import
@@ -60,11 +61,14 @@ def listen(channel, seconds):
         heard[user["name"]] = heard.get(user["name"], 0) + 1
 
     m.callbacks.set_callback(PYMUMBLE_CLBK_SOUNDRECEIVED, on_sound)
+    texts = []
+    m.callbacks.set_callback(PYMUMBLE_CLBK_TEXTMESSAGERECEIVED, lambda msg: texts.append(msg.message))
     m.channels.find_by_name(channel).move_in()
     time.sleep(1.0)
     describe(m)
     time.sleep(seconds)
     print("heard:", heard, flush=True)
+    print("texts:", texts, flush=True)
     m.stop()
 
 
@@ -93,9 +97,22 @@ def talk(channel, seconds):
     m.stop()
 
 
+def alert(channel):
+    m = connect("Dispatch")
+    ch = m.channels.find_by_name(channel)
+    ch.move_in()
+    time.sleep(1.0)
+    ch.send_text_message("\U0001F6A8 ALERT from Dispatch [ptt-alert]")
+    time.sleep(1.0)
+    print("alert sent to", channel)
+    m.stop()
+
+
 if __name__ == "__main__":
     if sys.argv[1] == "setup":
         setup()
+    elif sys.argv[1] == "alert":
+        alert(sys.argv[2])
     elif sys.argv[1] == "listen":
         listen(sys.argv[2], float(sys.argv[3]))
     else:

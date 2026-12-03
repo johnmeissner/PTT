@@ -3,6 +3,15 @@
 Each GitHub release lists the commits it contains. This file summarises
 notable changes by version line.
 
+## 1.0 (continued)
+
+- Alert button: hold to alert everyone in the talkgroup (alarm, vibration,
+  flashing banner, notification). MDM keys `alert_enabled`, `alert_sound`,
+  `alert_vibrate`, `alert_duration`.
+- Talkgroup list is never empty when connected; policy talkgroup names match
+  more loosely and unknown names are reported.
+- Fixed a crash when switching servers.
+
 ## 1.0
 
 First release of Radiomesh PTT (`me.radiomesh.ptt.mdm`), a new app built on

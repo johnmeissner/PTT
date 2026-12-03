@@ -45,6 +45,11 @@ public final class Prefs {
     public static final String RX_TONES = "rx_tones";
     public static final String VIBRATE = "ptt_vibrate";
     public static final String TX_TIMEOUT = "tx_timeout";
+    // Alerts
+    public static final String ALERT_ENABLED = "alert_enabled";
+    public static final String ALERT_SOUND = "alert_sound";
+    public static final String ALERT_VIBRATE = "alert_vibrate";
+    public static final String ALERT_DURATION = "alert_duration";
     // Audio
     public static final String HALF_DUPLEX = "half_duplex";
     public static final String INPUT_BITRATE = "input_bitrate";

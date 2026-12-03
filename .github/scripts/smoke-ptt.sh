@@ -133,6 +133,25 @@ rx_test() {
   sleep 2; dump last-$label; shot 5-last-talker-$label
   idtext last-$label lcdLast | grep -q "Dispatch" && pass "[$label] last talker shows Dispatch" || fail "[$label] last talker '$(idtext last-$label lcdLast)'"
 }
+# Alerts: send one (a monitor bot must receive it) and receive one (banner + dismiss).
+python3 .github/scripts/mumble_bot.py listen Local 8 > "$OUT/listen-alert.txt" 2>&1 &
+LISTEN=$!
+sleep 3; dump alert
+c=$(center alert alertButton)
+if [ -n "$c" ]; then
+  adb shell input swipe $c $c 1300   # long press
+  sleep 1; shot 3b-alert-sent
+else
+  fail "alert button not found"
+fi
+wait $LISTEN; echo "--- monitor bot (alert):"; cat "$OUT/listen-alert.txt"
+grep -q "ALERT from Unit 7 \[ptt-alert\]" "$OUT/listen-alert.txt" && pass "alert sent to the talkgroup" || fail "monitor bot didn't get our alert"
+python3 .github/scripts/mumble_bot.py alert Local > "$OUT/bot-alert.txt" 2>&1
+sleep 2; dump alert-rx; shot 3c-alert-received
+idtext alert-rx alertBannerTitle | grep -q "ALERT from Dispatch" && pass "incoming alert banner shows Dispatch" || fail "alert banner '$(idtext alert-rx alertBannerTitle)'"
+tap alert-rx "Dismiss"; sleep 1; dump alert-dismissed
+grep -q "alertBanner" "$OUT/alert-dismissed.xml" && fail "alert banner still shown after Dismiss" || pass "alert dismissed"
+
 # Switch servers through the Servers menu: to the second server and back again.
 # $1 = text that identifies the list entry, $2 = expected toolbar title
 switch_to() {

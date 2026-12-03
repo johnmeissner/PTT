@@ -71,6 +71,34 @@
             app:useSimpleSummaryProvider="true" />
     </PreferenceCategory>
 
+    <PreferenceCategory android:title="@string/catAlerts" app:iconSpaceReserved="false">
+        <SwitchPreferenceCompat
+            android:defaultValue="true"
+            android:key="alert_enabled"
+            android:summary="@string/prefAlertEnabledSum"
+            android:title="@string/prefAlertEnabled"
+            app:iconSpaceReserved="false" />
+        <SwitchPreferenceCompat
+            android:defaultValue="true"
+            android:key="alert_sound"
+            android:summary="@string/prefAlertSoundSum"
+            android:title="@string/prefAlertSound"
+            app:iconSpaceReserved="false" />
+        <SwitchPreferenceCompat
+            android:defaultValue="true"
+            android:key="alert_vibrate"
+            android:title="@string/prefAlertVibrate"
+            app:iconSpaceReserved="false" />
+        <ListPreference
+            android:defaultValue="5"
+            android:entries="@array/alertDurationEntries"
+            android:entryValues="@array/alertDurationValues"
+            android:key="alert_duration"
+            android:title="@string/prefAlertDuration"
+            app:iconSpaceReserved="false"
+            app:useSimpleSummaryProvider="true" />
+    </PreferenceCategory>
+
     <PreferenceCategory android:title="@string/catBluetooth" app:iconSpaceReserved="false">
         <SwitchPreferenceCompat
             android:defaultValue="false"

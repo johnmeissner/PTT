@@ -37,6 +37,28 @@
     <string name="permissionDenied">Permission denied</string>
     <string name="cannotStartInBackground">Open the app to connect.</string>
 
+    <!-- Alerts -->
+    <string name="alert">Alert</string>
+    <string name="alertButtonDesc">Send alert (hold)</string>
+    <string name="alertHoldHint">Hold the alert button to alert everyone in this talkgroup</string>
+    <string name="alertSent">Alert sent to %1$s</string>
+    <string name="alertTooSoon">Wait a moment before sending another alert</string>
+    <string name="alertOffline">Not connected</string>
+    <string name="alertFailed">Couldn\'t send the alert</string>
+    <string name="alertFrom">ALERT from %1$s</string>
+    <string name="alertWhere">%1$s · %2$s</string>
+    <string name="alertDismiss">Dismiss</string>
+    <string name="alertNotifTitle">Alert</string>
+    <string name="alertNotifText">%1$s on %2$s</string>
+    <string name="channelAlerts">Alerts</string>
+    <string name="catAlerts">Alerts</string>
+    <string name="prefAlertEnabled">Show alert button</string>
+    <string name="prefAlertEnabledSum">Hold it to alert everyone in the talkgroup</string>
+    <string name="prefAlertSound">Alarm sound for incoming alerts</string>
+    <string name="prefAlertSoundSum">Plays at alarm volume</string>
+    <string name="prefAlertVibrate">Vibrate for incoming alerts</string>
+    <string name="prefAlertDuration">Alarm length</string>
+
     <!-- Certificates -->
     <string name="certTitle">Untrusted server</string>
     <string name="certInfo">The server\'s certificate isn\'t signed by a trusted authority.\n\nSubject:\n%1$s\n\nValid until:\n%2$s\n\nSHA-256:\n%3$s\n\nTrust it only if you recognise this server.</string>
@@ -150,6 +172,18 @@
         <item>60</item>
         <item>120</item>
         <item>300</item>
+    </string-array>
+    <string-array name="alertDurationEntries">
+        <item>3 seconds</item>
+        <item>5 seconds</item>
+        <item>10 seconds</item>
+        <item>30 seconds</item>
+    </string-array>
+    <string-array name="alertDurationValues" translatable="false">
+        <item>3</item>
+        <item>5</item>
+        <item>10</item>
+        <item>30</item>
     </string-array>
     <string-array name="mediaModeEntries">
         <item>Press to start / stop</item>
