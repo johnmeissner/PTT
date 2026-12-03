@@ -100,6 +100,12 @@
         android:description="@string/r_start_on_boot_desc"
         android:defaultValue="false" />
     <restriction
+        android:key="keepalive_screen_off"
+        android:restrictionType="integer"
+        android:title="@string/r_keepalive_title"
+        android:description="@string/r_keepalive_desc"
+        android:defaultValue="15" />
+    <restriction
         android:key="forceTcp"
         android:restrictionType="bool"
         android:title="@string/r_forceTcp_title"

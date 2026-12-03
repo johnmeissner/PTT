@@ -214,6 +214,14 @@
     </PreferenceCategory>
 
     <PreferenceCategory android:title="@string/catAdvanced" app:iconSpaceReserved="false">
+        <ListPreference
+            android:defaultValue="15"
+            android:entries="@array/keepaliveEntries"
+            android:entryValues="@array/keepaliveValues"
+            android:key="keepalive_screen_off"
+            android:title="@string/prefKeepalive"
+            app:iconSpaceReserved="false"
+            app:useSimpleSummaryProvider="true" />
         <SwitchPreferenceCompat
             android:defaultValue="false"
             android:key="forceTcp"

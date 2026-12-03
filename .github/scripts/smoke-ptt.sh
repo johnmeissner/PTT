@@ -184,6 +184,31 @@ sleep 2; dump back
 [ "$(idtext back lcdTalkgroup)" = "Local" ] && pass "back on first server, rejoined Local" || fail "after switching back talkgroup is '$(idtext back lcdTalkgroup)'"
 rx_test udp
 
+# ---- Battery: screen off -> TCP-only keepalive every 15 s; voice must still arrive, and the
+# server must not time us out (its timeout is 30 s). Screen on -> normal keepalive, TX works.
+adb logcat -c
+adb shell input keyevent KEYCODE_SLEEP; sleep 4
+python3 .github/scripts/mumble_bot.py talk Local 4 > "$OUT/bot-screenoff.txt" 2>&1
+sleep 40
+adb logcat -d > "$OUT/logcat-screenoff.txt"
+grep -q "keepalive: low power, TCP every 15 s" "$OUT/logcat-screenoff.txt" \
+  && pass "screen off: low-power keepalive" || fail "screen off: low-power keepalive not enabled"
+grep -q "RX start: Dispatch" "$OUT/logcat-screenoff.txt" \
+  && pass "screen off: incoming voice received" || fail "screen off: Dispatch not received"
+grep -qE "PttService.*(Disconnected|Error:)|HumlaService.*Error:" "$OUT/logcat-screenoff.txt" \
+  && fail "screen off: connection dropped" || pass "screen off: stayed connected 45 s on 15 s TCP pings"
+adb shell input keyevent KEYCODE_WAKEUP; sleep 1; adb shell wm dismiss-keyguard; sleep 2
+adb logcat -d > "$OUT/logcat-screenon.txt"
+grep -q "keepalive: normal" "$OUT/logcat-screenon.txt" && pass "screen on: normal keepalive" || fail "screen on: keepalive not restored"
+dump wake; grep -q "Online" "$OUT/wake.xml" && pass "online after screen-off period" || fail "not online after wake"
+python3 .github/scripts/mumble_bot.py listen Local 8 > "$OUT/listen-wake.txt" 2>&1 &
+LISTEN=$!
+sleep 3
+c=$(center wake ptt)
+[ -n "$c" ] && { adb shell input motionevent DOWN $c; sleep 2.5; adb shell input motionevent UP $c; }
+wait $LISTEN
+grep -q "Unit 7" "$OUT/listen-wake.txt" && pass "TX after screen-off period (mic reopened)" || fail "monitor heard nothing after wake"
+
 # Same over TCP only (rules out UDP being dropped by the emulator/Docker NAT in CI).
 adb shell am force-stop $PKG; sleep 1
 adb pull $DIR/${PKG}_preferences.xml "$OUT/prefs-now.xml" >/dev/null
@@ -252,6 +277,9 @@ adb shell input keyevent KEYCODE_BACK; sleep 1
 adb logcat -d > "$OUT/logcat.txt"
 adb logcat -d -b crash > "$OUT/crash.txt"
 if grep -q "FATAL EXCEPTION" "$OUT/logcat.txt" "$OUT/crash.txt"; then fail "crash in logcat"; fi
+# Microphone closed between transmissions (logcat was cleared mid-run, so check every capture)
+cat "$OUT"/logcat*.txt | grep -q "microphone paused" && cat "$OUT"/logcat*.txt | grep -q "microphone resumed" \
+  && pass "microphone closed between transmissions" || fail "no microphone pause/resume in logcat"
 {
   echo "## Smoke test"
   echo '```'; cat "$OUT/result.txt"; echo '```'

@@ -32,6 +32,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.IBinder;
+import android.os.PowerManager;
 import android.os.Looper;
 import android.text.TextUtils;
 import android.util.Log;
@@ -352,12 +353,43 @@ public class PttService extends HumlaService implements SharedPreferences.OnShar
         ContextCompat.registerReceiver(this, mRestrictionsReceiver,
                 new IntentFilter(Intent.ACTION_APPLICATION_RESTRICTIONS_CHANGED),
                 ContextCompat.RECEIVER_EXPORTED); // protected system broadcast
+        IntentFilter screen = new IntentFilter(Intent.ACTION_SCREEN_OFF);
+        screen.addAction(Intent.ACTION_SCREEN_ON);
+        ContextCompat.registerReceiver(this, mScreenReceiver, screen,
+                ContextCompat.RECEIVER_EXPORTED); // protected system broadcasts
+    }
+
+    // ------------------------------------------------------------------ battery
+
+    private final BroadcastReceiver mScreenReceiver = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context context, Intent intent) {
+            applyKeepalive();
+        }
+    };
+
+    /**
+     * Screen off: ping over TCP only, every {@link Prefs#KEEPALIVE_SCREEN_OFF} seconds, instead of
+     * TCP+UDP every 5 s, so the phone's radio can drop to its low-power state between pings.
+     * Voice keeps flowing (over TCP); the connection's wake lock is unchanged.
+     */
+    private void applyKeepalive() {
+        se.lublin.humla.net.HumlaConnection c = getConnection();
+        if (c == null || !c.isSynchronized()) return;
+        int seconds = Prefs.integer(this, Prefs.KEEPALIVE_SCREEN_OFF, Prefs.KEEPALIVE_SCREEN_OFF_DEFAULT);
+        PowerManager pm = (PowerManager) getSystemService(POWER_SERVICE);
+        boolean screenOff = pm != null && !pm.isInteractive();
+        c.setLowPowerKeepalive(seconds > 0 && screenOff, seconds > 0 ? seconds : Prefs.KEEPALIVE_SCREEN_OFF_DEFAULT);
     }
 
     @Override
     public void onDestroy() {
         try {
             unregisterReceiver(mRestrictionsReceiver);
+        } catch (IllegalArgumentException ignored) {
+        }
+        try {
+            unregisterReceiver(mScreenReceiver);
         } catch (IllegalArgumentException ignored) {
         }
         Prefs.get(this).unregisterOnSharedPreferenceChangeListener(this);
@@ -825,6 +857,7 @@ public class PttService extends HumlaService implements SharedPreferences.OnShar
                 mLastError = null;
                 joinInitialTalkgroup();
                 mBluetooth.onConnected();
+                applyKeepalive();
                 notifyChanged();
             });
         }
@@ -947,6 +980,7 @@ public class PttService extends HumlaService implements SharedPreferences.OnShar
             if (mReceiving.containsKey(session)) return;
             boolean wasIdle = mReceiving.isEmpty();
             mReceiving.put(session, name);
+            Log.i(TAG, "RX start: " + name);
             if (wasIdle && Prefs.bool(this, Prefs.RX_TONES, true)) mTones.rxStart();
         } else {
             if (mReceiving.remove(session) == null) return;
@@ -1062,6 +1096,10 @@ public class PttService extends HumlaService implements SharedPreferences.OnShar
     @Override
     public void onSharedPreferenceChanged(SharedPreferences prefs, String key) {
         if (key == null) return;
+        if (Prefs.KEEPALIVE_SCREEN_OFF.equals(key)) {
+            applyKeepalive();
+            return;
+        }
         if (BluetoothPttController.isBluetoothPref(key) && !Prefs.BLE_ADDRESS.equals(key)) {
             mBluetooth.reconfigure();
             return;

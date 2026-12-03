@@ -2,3 +2,22 @@
 // libraries/humla is the Mumble protocol/audio library (git submodule, GPLv3).
 rootProject.name = 'RadiomeshPTT'
 include ':libraries:humla', ':app'
+
+// Radiomesh changes to Humla live in patches/humla/*.patch (the submodule stays pinned to
+// upstream). Apply any that aren't applied yet, on every build, so CI and local builds match.
+def humlaDir = new File(settingsDir, 'libraries/humla')
+def patchDir = new File(settingsDir, 'patches/humla')
+if (new File(humlaDir, 'build.gradle').exists() && patchDir.isDirectory()) {
+    def run = { List<String> args ->
+        def p = new ProcessBuilder(args).directory(humlaDir).redirectErrorStream(true).start()
+        def out = p.inputStream.text
+        [p.waitFor(), out]
+    }
+    patchDir.listFiles().findAll { it.name.endsWith('.patch') }.sort { it.name }.each { patch ->
+        def (reverseOk, ignored) = run(['git', '-c', 'safe.directory=*', 'apply', '--reverse', '--check', patch.absolutePath])
+        if (reverseOk == 0) return // already applied
+        def (code, out) = run(['git', '-c', 'safe.directory=*', 'apply', '--whitespace=nowarn', patch.absolutePath])
+        if (code != 0) throw new GradleException("Could not apply ${patch.name} to libraries/humla:\n${out}")
+        println "Applied ${patch.name} to libraries/humla"
+    }
+}

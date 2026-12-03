@@ -1,0 +1,157 @@
+diff --git a/src/main/java/se/lublin/humla/audio/AudioInput.java b/src/main/java/se/lublin/humla/audio/AudioInput.java
+index 7902a56..a04e752 100644
+--- a/src/main/java/se/lublin/humla/audio/AudioInput.java
++++ b/src/main/java/se/lublin/humla/audio/AudioInput.java
+@@ -169,6 +169,31 @@ public class AudioInput implements Runnable {
+         return mRecording;
+     }
+ 
++    /**
++     * Radiomesh: stops the microphone between push-to-talk transmissions so the audio input
++     * hardware can power down (and the privacy indicator goes off). Call only from the record
++     * thread (i.e. from {@link AudioInputListener#onAudioInputReceived}).
++     */
++    public void pauseCapture() {
++        if (mAudioRecord != null && mAudioRecord.getRecordingState() == AudioRecord.RECORDSTATE_RECORDING) {
++            mAudioRecord.stop();
++            Log.i(TAG, "microphone paused");
++        }
++    }
++
++    /** Radiomesh: counterpart of {@link #pauseCapture()}, also record-thread only. */
++    public void resumeCapture() {
++        if (mRecording && mAudioRecord != null
++                && mAudioRecord.getRecordingState() != AudioRecord.RECORDSTATE_RECORDING) {
++            try {
++                mAudioRecord.startRecording();
++                Log.i(TAG, "microphone resumed");
++            } catch (IllegalStateException e) {
++                Log.e(TAG, "microphone resume failed", e);
++            }
++        }
++    }
++
+     /**
+      * @return the sample rate used by the AudioRecord instance.
+      */
+@@ -205,7 +230,9 @@ public class AudioInput implements Runnable {
+             }
+         }
+ 
+-        mAudioRecord.stop();
++        if (mAudioRecord.getRecordingState() == AudioRecord.RECORDSTATE_RECORDING) {
++            mAudioRecord.stop();
++        }
+ 
+         Log.i(TAG, "stopped");
+     }
+diff --git a/src/main/java/se/lublin/humla/net/HumlaConnection.java b/src/main/java/se/lublin/humla/net/HumlaConnection.java
+index 4bec30c..8a26593 100644
+--- a/src/main/java/se/lublin/humla/net/HumlaConnection.java
++++ b/src/main/java/se/lublin/humla/net/HumlaConnection.java
+@@ -93,6 +93,10 @@ public class HumlaConnection implements HumlaTCP.TCPConnectionListener, HumlaUDP
+     private HumlaTCP mTCP;
+     private HumlaUDP mUDP;
+     private ScheduledFuture<?> mPingTask;
++    /** Radiomesh: TCP-only keepalive at a long interval (screen off), see {@link #setLowPowerKeepalive}. */
++    private volatile boolean mLowPower;
++    private int mLowPowerSeconds = 15;
++    private boolean mUsingUDPBeforeLowPower = true;
+     private boolean mUsingUDP = true;
+     private boolean mForceTCP;
+     private boolean mUseTor;
+@@ -138,7 +142,7 @@ public class HumlaConnection implements HumlaTCP.TCPConnectionListener, HumlaUDP
+ 
+             // Start TCP/UDP ping thread. FIXME is this the right place?
+             try {
+-                mPingTask = mPingExecutorService.scheduleAtFixedRate(mPingRunnable, 0, 5, TimeUnit.SECONDS);
++                schedulePings(0);
+             } catch(RejectedExecutionException e) {
+                 Log.w(TAG, "failed to start ping thread, in \"shutdown\"? ", e);
+             }
+@@ -228,7 +232,9 @@ public class HumlaConnection implements HumlaTCP.TCPConnectionListener, HumlaUDP
+             long elapsed = getElapsed();
+             mLastTCPPing = elapsed-msg.getTimestamp();
+ 
+-            if(((mCryptState.mUiRemoteGood == 0) || (mCryptState.mUiGood == 0)) && mUsingUDP && elapsed > 20000000) {
++            if (mLowPower) {
++                // Radiomesh: TCP on purpose (low-power keepalive); no UDP pings to judge by.
++            } else if(((mCryptState.mUiRemoteGood == 0) || (mCryptState.mUiGood == 0)) && mUsingUDP && elapsed > 20000000) {
+                 mUsingUDP = false;
+                 if(!shouldForceTCP() && mListener != null) {
+                     if((mCryptState.mUiRemoteGood == 0) && (mCryptState.mUiGood == 0))
+@@ -271,7 +277,7 @@ public class HumlaConnection implements HumlaTCP.TCPConnectionListener, HumlaUDP
+             // In microseconds
+             long t = getElapsed();
+ 
+-            if (!shouldForceTCP()) {
++            if (!shouldForceTCP() && !mLowPower) {
+                 ByteBuffer buffer = ByteBuffer.allocate(16);
+                 buffer.put((byte) ((HumlaUDPMessageType.UDPPing.ordinal() << 5) & 0xFF));
+                 buffer.putLong(t);
+@@ -588,6 +594,47 @@ public class HumlaConnection implements HumlaTCP.TCPConnectionListener, HumlaUDP
+     /**
+      * Sends a message to the server, asking it to tunnel future voice packets over TCP.
+      */
++    /** Radiomesh: (re)starts the ping task at the interval for the current power mode. */
++    private synchronized void schedulePings(long initialDelaySeconds) {
++        if (mPingExecutorService == null || mPingExecutorService.isShutdown()) return;
++        if (mPingTask != null) mPingTask.cancel(false);
++        try {
++            mPingTask = mPingExecutorService.scheduleAtFixedRate(mPingRunnable, initialDelaySeconds,
++                    mLowPower ? mLowPowerSeconds : 5, TimeUnit.SECONDS);
++        } catch (RejectedExecutionException e) {
++            Log.w(TAG, "failed to start ping thread, in \"shutdown\"? ", e);
++        }
++    }
++
++    /**
++     * Radiomesh: low-power keepalive for when the screen is off. Each ping wakes the phone's
++     * radio, and the normal TCP+UDP ping every 5 s keeps a cellular radio in its high-power state
++     * all the time. In low-power mode the client asks the server to send voice over TCP (a
++     * UDPTunnel packet, as for "force TCP"), stops UDP pings and pings over TCP every
++     * {@code seconds}. The server returns to UDP the next time it receives UDP voice from us.
++     * Keep {@code seconds} well under the server's {@code timeout} (default 30 s).
++     */
++    public synchronized void setLowPowerKeepalive(boolean on, int seconds) {
++        seconds = Math.max(5, Math.min(120, seconds));
++        if (on == mLowPower && (!on || seconds == mLowPowerSeconds)) return;
++        mLowPowerSeconds = seconds;
++        if (on && !mLowPower) {
++            mUsingUDPBeforeLowPower = mUsingUDP;
++            mUsingUDP = false;          // our own voice goes over TCP too while in this mode
++            mLowPower = true;
++            enableForceTCP();           // server: send voice to us over TCP
++        } else if (!on && mLowPower) {
++            mLowPower = false;
++            mUsingUDP = mUsingUDPBeforeLowPower && !shouldForceTCP();
++        }
++        Log.i(TAG, "keepalive: " + (mLowPower ? "low power, TCP every " + mLowPowerSeconds + " s" : "normal"));
++        if (mSynchronized) schedulePings(mLowPower ? mLowPowerSeconds : 0);
++    }
++
++    public boolean isLowPowerKeepalive() {
++        return mLowPower;
++    }
++
+     private void enableForceTCP() {
+         if(!mConnected) return;
+         Mumble.UDPTunnel.Builder utb = Mumble.UDPTunnel.newBuilder();
+diff --git a/src/main/java/se/lublin/humla/protocol/AudioHandler.java b/src/main/java/se/lublin/humla/protocol/AudioHandler.java
+index a00bd60..b0891d8 100644
+--- a/src/main/java/se/lublin/humla/protocol/AudioHandler.java
++++ b/src/main/java/se/lublin/humla/protocol/AudioHandler.java
+@@ -467,7 +467,13 @@ public class AudioHandler extends HumlaNetworkListener implements AudioInput.Aud
+ 
+         mTalking = talking;
+         if (!talking) {
++            // Radiomesh: in push-to-talk mode, stop the microphone while waiting for PTT rather
++            // than leaving it capturing (and the audio hardware awake) for the whole session.
++            boolean pttIdle = mInputMode instanceof se.lublin.humla.audio.inputmode.ToggleInputMode
++                    && !((se.lublin.humla.audio.inputmode.ToggleInputMode) mInputMode).isTalkingOn();
++            if (pttIdle) mInput.pauseCapture();
+             mInputMode.waitForInput();
++            if (pttIdle) mInput.resumeCapture();
+         }
+     }
+ 

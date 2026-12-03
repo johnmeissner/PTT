@@ -103,6 +103,21 @@
     <string name="prefKeepScreenOn">Keep screen on while connected</string>
     <string name="prefStartOnBoot">Start at boot</string>
     <string name="prefStartOnBootSum">Open the app after the phone starts or the app updates</string>
+    <string name="prefKeepalive">Keepalive with screen off</string>
+    <string-array name="keepaliveEntries">
+        <item>Every 5 s, TCP + UDP (most battery)</item>
+        <item>Every 15 s, TCP only (recommended)</item>
+        <item>Every 20 s, TCP only</item>
+        <item>Every 30 s, TCP only (server timeout 60 s+)</item>
+        <item>Every 60 s, TCP only (server timeout 120 s+)</item>
+    </string-array>
+    <string-array name="keepaliveValues" translatable="false">
+        <item>0</item>
+        <item>15</item>
+        <item>20</item>
+        <item>30</item>
+        <item>60</item>
+    </string-array>
     <string name="prefForceTcp">TCP only</string>
     <string name="prefForceTcpSum">Send voice over TCP instead of UDP (for restrictive networks)</string>
     <string name="prefToggle">Toggle mode</string>

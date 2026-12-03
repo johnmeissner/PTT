@@ -65,6 +65,7 @@ Only keys present in the policy are applied. With `lock_managed_settings`
 | `autoReconnect` | bool | `true` | Reconnect after connection loss. |
 | `stay_awake` | bool | `false` | Keep the screen on while connected. |
 | `start_on_boot` | bool | `false` | Open the app after boot / app update (see below). |
+| `keepalive_screen_off` | integer | `15` | While the screen is off, ping the server over TCP only, every this many seconds (instead of TCP + UDP every 5 s), so the phone's radio can rest between pings. Voice is carried over TCP until the user next talks. `0` = always 5 s TCP + UDP. Keep it under half the Mumble server's `timeout` (default 30 s); for 30 s or 60 s, raise the server timeout to 60 / 120. |
 | `forceTcp` | bool | `false` | Voice over TCP instead of UDP. |
 | `togglePtt` | bool | `false` | Press to start, press again to stop. |
 | `talkKey` | integer | `-1` | Hardware PTT [keycode](https://developer.android.com/reference/android/view/KeyEvent), `-1` = none. |

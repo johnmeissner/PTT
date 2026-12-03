@@ -5,6 +5,18 @@ notable changes by version line.
 
 ## Next build
 
+- **Battery (Android):**
+  - The microphone is now closed between transmissions. Before, it stayed open
+    the whole time the app was connected, keeping the audio hardware awake
+    (and the green mic dot on); it now opens when PTT is pressed.
+  - With the screen off, the app pings the server over TCP every 15 s instead
+    of TCP + UDP every 5 s. On cellular, the old pings kept the phone's radio
+    in its high-power state permanently. Incoming voice is carried over TCP
+    while the screen is off. Settings → Keepalive with screen off, or MDM
+    `keepalive_screen_off` (0 = old behaviour).
+  - The connection's wake lock is unchanged: it's what keeps the radio
+    reachable with the screen off.
+
 - Fixed (Windows): pressing PTT in quick succession could pop up a
   "Python-CFFI error … operands could not be broadcast" box and kill the
   audio, when two radio tones overlapped. Errors in the audio callbacks are now

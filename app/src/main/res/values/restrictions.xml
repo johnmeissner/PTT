@@ -32,6 +32,8 @@
     <string name="r_stay_awake_title">Keep screen on while connected</string>
     <string name="r_start_on_boot_title">Start at boot</string>
     <string name="r_start_on_boot_desc">Open the app after boot and after app updates (needs Display over other apps on Android 10+).</string>
+    <string name="r_keepalive_title">Screen-off keepalive (seconds)</string>
+    <string name="r_keepalive_desc">While the screen is off, ping the server over TCP only, this often, so the phone\'s radio can rest between pings (voice switches to TCP until the user next talks). 0 = always ping TCP and UDP every 5 seconds. Keep under half the server\'s timeout (Mumble default 30 s). Default 15.</string>
     <string name="r_forceTcp_title">TCP only</string>
     <string name="r_forceTcp_desc">Send voice over TCP instead of UDP.</string>
     <string name="r_togglePtt_title">Toggle PTT</string>

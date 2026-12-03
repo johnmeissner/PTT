@@ -38,6 +38,9 @@ public final class Prefs {
     public static final String KEEP_SCREEN_ON = "stay_awake";
     public static final String START_ON_BOOT = "start_on_boot";
     public static final String FORCE_TCP = "forceTcp";
+    /** Keepalive interval (s) over TCP while the screen is off; 0 = normal 5 s TCP+UDP pings. */
+    public static final String KEEPALIVE_SCREEN_OFF = "keepalive_screen_off";
+    public static final int KEEPALIVE_SCREEN_OFF_DEFAULT = 15;
     // PTT
     public static final String PTT_TOGGLE = "togglePtt";
     public static final String TALK_KEY = "talkKey";

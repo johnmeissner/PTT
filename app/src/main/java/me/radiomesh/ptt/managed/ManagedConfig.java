@@ -103,6 +103,7 @@ public final class ManagedConfig {
         bool(Prefs.KEEP_SCREEN_ON);
         bool(Prefs.START_ON_BOOT);
         bool(Prefs.FORCE_TCP);
+        integer(Prefs.KEEPALIVE_SCREEN_OFF, 0, 120, true);
         bool(Prefs.PTT_TOGGLE);
         integer(Prefs.TALK_KEY, -1, 1000, false);
         bool(Prefs.TX_TONES);
