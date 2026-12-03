@@ -23,5 +23,6 @@ a = Analysis([os.path.join(ROOT, "packaging", "launcher.py")], pathex=[ROOT], bi
              noarchive=False)
 pyz = PYZ(a.pure)
 exe = EXE(pyz, a.scripts, [], exclude_binaries=True, name="Radiomesh PTT", console=False,
+          disable_windowed_traceback=True,
           icon=os.path.join(ROOT, "build", "app.ico"), version=os.path.join(ROOT, "build", "version_info.txt"), upx=False)
 coll = COLLECT(exe, a.binaries, a.datas, name="Radiomesh PTT", upx=False)

@@ -216,7 +216,8 @@ class AppController:
 
 def selftest() -> int:
     """Packaging check for CI: libraries load, Opus works, the window builds."""
-    os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+    if sys.platform != "win32":
+        os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
     import opuslib
 
     enc = opuslib.Encoder(48000, 1, "audio")
