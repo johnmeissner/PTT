@@ -1,0 +1,399 @@
+2026-12-03 15:47:57,020-PyMumble-DEBUG-Working in MONO mode.
+2026-12-03 15:47:57,022-PyMumble-DEBUG-connecting to 127.0.0.1 (1) on port 64738.
+2026-12-03 15:47:57,027-PyMumble-DEBUG-sending: version: version: 66052
+release: "PyMumble 1.6.1"
+os: "PyMumble 1.6.1"
+os_version: "Python 3.11.18 (main, Oct 26 2026, 02:48:29) [GCC 15.2.0] - Linux 7.0.0-1020-azure"
+
+2026-12-03 15:47:57,030-PyMumble-DEBUG-sending message
+2026-12-03 15:47:57,030-PyMumble-DEBUG-sending: authenticate: username: "Dispatch"
+password: ""
+opus: true
+
+2026-12-03 15:47:57,030-PyMumble-DEBUG-sending message
+2026-12-03 15:47:57,030-PyMumble-DEBUG-entering loop
+2026-12-03 15:47:57,031-PyMumble-DEBUG-read control connection
+2026-12-03 15:47:57,031-PyMumble-DEBUG-dispatch control message
+2026-12-03 15:47:57,031-PyMumble-DEBUG-message: Version : version: 67071
+release: "1.5.915"
+os: "Linux"
+os_version: "Ubuntu 24.04.5 LTS [x64]"
+
+2026-12-03 15:47:57,073-PyMumble-DEBUG-read control connection
+2026-12-03 15:47:57,073-PyMumble-DEBUG-dispatch control message
+2026-12-03 15:47:57,073-PyMumble-DEBUG-message: CryptSetup : key: "\274\312\221+aV^\240\331\013JJ~<\242\200"
+client_nonce: "\302\000\200\307\204\347\r\334\021i\343\264\323`\014a"
+server_nonce: "h\256\203?%\336\254\222\001\014\017\016\242\337\025\315"
+
+2026-12-03 15:47:57,073-PyMumble-DEBUG-sending: ping: timestamp: 1796312877
+tcp_packets: 0
+tcp_ping_avg: 40.0
+tcp_ping_var: 0.0
+
+2026-12-03 15:47:57,073-PyMumble-DEBUG-sending message
+2026-12-03 15:47:57,073-PyMumble-DEBUG-0
+2026-12-03 15:47:57,073-PyMumble-DEBUG-read control connection
+2026-12-03 15:47:57,073-PyMumble-DEBUG-dispatch control message
+2026-12-03 15:47:57,074-PyMumble-DEBUG-message: CodecVersion : alpha: -2147483637
+beta: 0
+prefer_alpha: true
+opus: true
+
+2026-12-03 15:47:57,074-PyMumble-DEBUG-Bandwidth is 50000, downgrading to 30400 due to the protocol overhead
+2026-12-03 15:47:57,074-PyMumble-DEBUG-read control connection
+2026-12-03 15:47:57,074-PyMumble-DEBUG-dispatch control message
+2026-12-03 15:47:57,074-PyMumble-DEBUG-message: channelstate : channel_id: 0
+name: "Root"
+position: 0
+max_users: 0
+is_enter_restricted: false
+can_enter: true
+
+2026-12-03 15:47:57,075-PyMumble-DEBUG-read control connection
+2026-12-03 15:47:57,075-PyMumble-DEBUG-dispatch control message
+2026-12-03 15:47:57,075-PyMumble-DEBUG-message: channelstate : channel_id: 1
+parent: 0
+name: "Local"
+position: 0
+max_users: 0
+is_enter_restricted: false
+can_enter: true
+
+2026-12-03 15:47:57,075-PyMumble-DEBUG-read control connection
+2026-12-03 15:47:57,075-PyMumble-DEBUG-dispatch control message
+2026-12-03 15:47:57,075-PyMumble-DEBUG-message: channelstate : channel_id: 2
+parent: 0
+name: "Radio"
+position: 0
+max_users: 0
+is_enter_restricted: false
+can_enter: true
+
+2026-12-03 15:47:57,075-PyMumble-DEBUG-read control connection
+2026-12-03 15:47:57,075-PyMumble-DEBUG-dispatch control message
+2026-12-03 15:47:57,075-PyMumble-DEBUG-message: channelstate : channel_id: 3
+parent: 0
+name: "Trunk"
+position: 0
+max_users: 0
+is_enter_restricted: false
+can_enter: true
+
+2026-12-03 15:47:57,075-PyMumble-DEBUG-read control connection
+2026-12-03 15:47:57,075-PyMumble-DEBUG-dispatch control message
+2026-12-03 15:47:57,075-PyMumble-DEBUG-message: PermissionQuery : channel_id: 0
+permissions: 134744846
+
+2026-12-03 15:47:57,075-PyMumble-DEBUG-read control connection
+2026-12-03 15:47:57,075-PyMumble-DEBUG-dispatch control message
+2026-12-03 15:47:57,075-PyMumble-DEBUG-message: userstate : session: 13
+name: "Dispatch"
+channel_id: 0
+
+2026-12-03 15:47:57,075-PyMumble-DEBUG-read control connection
+2026-12-03 15:47:57,075-PyMumble-DEBUG-dispatch control message
+2026-12-03 15:47:57,075-PyMumble-DEBUG-message: userstate : session: 12
+name: "Monitor"
+channel_id: 1
+
+2026-12-03 15:47:57,076-PyMumble-DEBUG-read control connection
+2026-12-03 15:47:57,076-PyMumble-DEBUG-dispatch control message
+2026-12-03 15:47:57,076-PyMumble-DEBUG-message: userstate : session: 11
+name: "Unit 7"
+channel_id: 1
+hash: "8dc218229b801f1e20b03b6e1ae42cede98408db"
+
+2026-12-03 15:47:57,076-PyMumble-DEBUG-read control connection
+2026-12-03 15:47:57,076-PyMumble-DEBUG-dispatch control message
+2026-12-03 15:47:57,076-PyMumble-DEBUG-message: serversync : session: 13
+max_bandwidth: 558000
+welcome_text: "<br />Welcome to this server, running the official Mumble Docker image.<br />Enjoy your stay!<br />"
+permissions: 134744846
+
+2026-12-03 15:47:57,076-PyMumble-DEBUG-Bandwidth is 558000, downgrading to 538400 due to the protocol overhead
+2026-12-03 15:47:57,076-PyMumble-DEBUG-read control connection
+2026-12-03 15:47:57,076-PyMumble-DEBUG-dispatch control message
+2026-12-03 15:47:57,076-PyMumble-DEBUG-message: ServerConfig : allow_html: true
+message_length: 5000
+image_message_length: 131072
+max_users: 100
+
+2026-12-03 15:47:57,076-PyMumble-DEBUG-read control connection
+2026-12-03 15:47:57,076-PyMumble-DEBUG-dispatch control message
+2026-12-03 15:47:57,076-PyMumble-DEBUG-message: TextMessage : message: "<b>[WARNING]</b>: This server has the <b>ChannelListener</b> feature enabled but your client version does not support it. This means that users <b>might be listening to what you are saying in your channel without you noticing!</b> You can solve this issue by upgrading to Mumble 1.4.0 or newer."
+
+2026-12-03 15:47:57,076-PyMumble-DEBUG-read control connection
+2026-12-03 15:47:57,076-PyMumble-DEBUG-dispatch control message
+2026-12-03 15:47:57,076-PyMumble-DEBUG-message: Ping : timestamp: 1796312877
+good: 0
+late: 0
+lost: 0
+resync: 0
+
+2026-12-03 15:47:57,076-PyMumble-DEBUG-Moving to channel
+2026-12-03 15:47:57,076-PyMumble-DEBUG-sending message
+2026-12-03 15:47:57,078-PyMumble-DEBUG-read control connection
+2026-12-03 15:47:57,078-PyMumble-DEBUG-dispatch control message
+2026-12-03 15:47:57,078-PyMumble-DEBUG-message: PermissionQuery : channel_id: 1
+permissions: 134220558
+
+2026-12-03 15:47:57,078-PyMumble-DEBUG-read control connection
+2026-12-03 15:47:57,078-PyMumble-DEBUG-dispatch control message
+2026-12-03 15:47:57,078-PyMumble-DEBUG-message: userstate : session: 13
+actor: 13
+channel_id: 1
+
+2026-12-03 15:47:58,576-PyMumble-DEBUG-Bandwidth is 40000, downgrading to 20400 due to the protocol overhead
+raw user state: {'session': 13, 'channel_id': 1, 'name': 'Dispatch'}
+me: Dispatch in Local {} codec opus: True
+2026-12-03 15:47:58,641-PyMumble-DEBUG-audio packet to send: sequence:0, type:4, length:92
+2026-12-03 15:47:58,662-PyMumble-DEBUG-audio packet to send: sequence:2, type:4, length:60
+2026-12-03 15:47:58,683-PyMumble-DEBUG-audio packet to send: sequence:4, type:4, length:69
+2026-12-03 15:47:58,704-PyMumble-DEBUG-audio packet to send: sequence:6, type:4, length:71
+2026-12-03 15:47:58,725-PyMumble-DEBUG-audio packet to send: sequence:8, type:4, length:68
+2026-12-03 15:47:58,745-PyMumble-DEBUG-audio packet to send: sequence:10, type:4, length:75
+2026-12-03 15:47:58,766-PyMumble-DEBUG-audio packet to send: sequence:12, type:4, length:72
+2026-12-03 15:47:58,787-PyMumble-DEBUG-audio packet to send: sequence:14, type:4, length:70
+2026-12-03 15:47:58,808-PyMumble-DEBUG-audio packet to send: sequence:16, type:4, length:69
+2026-12-03 15:47:58,829-PyMumble-DEBUG-audio packet to send: sequence:18, type:4, length:51
+2026-12-03 15:47:58,849-PyMumble-DEBUG-audio packet to send: sequence:20, type:4, length:53
+2026-12-03 15:47:58,870-PyMumble-DEBUG-audio packet to send: sequence:22, type:4, length:61
+2026-12-03 15:47:58,881-PyMumble-DEBUG-audio packet to send: sequence:24, type:4, length:55
+2026-12-03 15:47:58,902-PyMumble-DEBUG-audio packet to send: sequence:26, type:4, length:52
+2026-12-03 15:47:58,923-PyMumble-DEBUG-audio packet to send: sequence:28, type:4, length:55
+2026-12-03 15:47:58,943-PyMumble-DEBUG-audio packet to send: sequence:30, type:4, length:56
+2026-12-03 15:47:58,964-PyMumble-DEBUG-audio packet to send: sequence:32, type:4, length:58
+2026-12-03 15:47:58,985-PyMumble-DEBUG-audio packet to send: sequence:34, type:4, length:88
+2026-12-03 15:47:59,006-PyMumble-DEBUG-audio packet to send: sequence:36, type:4, length:77
+2026-12-03 15:47:59,026-PyMumble-DEBUG-audio packet to send: sequence:38, type:4, length:77
+2026-12-03 15:47:59,047-PyMumble-DEBUG-audio packet to send: sequence:40, type:4, length:75
+2026-12-03 15:47:59,068-PyMumble-DEBUG-audio packet to send: sequence:42, type:4, length:75
+2026-12-03 15:47:59,090-PyMumble-DEBUG-audio packet to send: sequence:44, type:4, length:74
+2026-12-03 15:47:59,110-PyMumble-DEBUG-audio packet to send: sequence:46, type:4, length:66
+2026-12-03 15:47:59,132-PyMumble-DEBUG-audio packet to send: sequence:48, type:4, length:64
+2026-12-03 15:47:59,142-PyMumble-DEBUG-audio packet to send: sequence:50, type:4, length:64
+2026-12-03 15:47:59,163-PyMumble-DEBUG-audio packet to send: sequence:52, type:4, length:64
+2026-12-03 15:47:59,183-PyMumble-DEBUG-audio packet to send: sequence:54, type:4, length:64
+2026-12-03 15:47:59,204-PyMumble-DEBUG-audio packet to send: sequence:56, type:4, length:64
+2026-12-03 15:47:59,224-PyMumble-DEBUG-audio packet to send: sequence:58, type:4, length:64
+2026-12-03 15:47:59,247-PyMumble-DEBUG-audio packet to send: sequence:60, type:4, length:64
+2026-12-03 15:47:59,268-PyMumble-DEBUG-audio packet to send: sequence:62, type:4, length:64
+2026-12-03 15:47:59,288-PyMumble-DEBUG-audio packet to send: sequence:64, type:4, length:64
+2026-12-03 15:47:59,309-PyMumble-DEBUG-audio packet to send: sequence:66, type:4, length:64
+2026-12-03 15:47:59,329-PyMumble-DEBUG-audio packet to send: sequence:68, type:4, length:64
+2026-12-03 15:47:59,350-PyMumble-DEBUG-audio packet to send: sequence:70, type:4, length:64
+2026-12-03 15:47:59,371-PyMumble-DEBUG-audio packet to send: sequence:72, type:4, length:64
+2026-12-03 15:47:59,391-PyMumble-DEBUG-audio packet to send: sequence:74, type:4, length:64
+2026-12-03 15:47:59,402-PyMumble-DEBUG-audio packet to send: sequence:76, type:4, length:64
+2026-12-03 15:47:59,422-PyMumble-DEBUG-audio packet to send: sequence:78, type:4, length:64
+2026-12-03 15:47:59,443-PyMumble-DEBUG-audio packet to send: sequence:80, type:4, length:64
+2026-12-03 15:47:59,463-PyMumble-DEBUG-audio packet to send: sequence:82, type:4, length:64
+2026-12-03 15:47:59,484-PyMumble-DEBUG-audio packet to send: sequence:84, type:4, length:64
+2026-12-03 15:47:59,506-PyMumble-DEBUG-audio packet to send: sequence:86, type:4, length:64
+2026-12-03 15:47:59,526-PyMumble-DEBUG-audio packet to send: sequence:88, type:4, length:64
+2026-12-03 15:47:59,547-PyMumble-DEBUG-audio packet to send: sequence:90, type:4, length:64
+2026-12-03 15:47:59,568-PyMumble-DEBUG-audio packet to send: sequence:92, type:4, length:64
+2026-12-03 15:47:59,588-PyMumble-DEBUG-audio packet to send: sequence:94, type:4, length:64
+2026-12-03 15:47:59,609-PyMumble-DEBUG-audio packet to send: sequence:96, type:4, length:64
+2026-12-03 15:47:59,629-PyMumble-DEBUG-audio packet to send: sequence:98, type:4, length:64
+2026-12-03 15:47:59,650-PyMumble-DEBUG-audio packet to send: sequence:100, type:4, length:64
+2026-12-03 15:47:59,670-PyMumble-DEBUG-audio packet to send: sequence:102, type:4, length:64
+2026-12-03 15:47:59,691-PyMumble-DEBUG-audio packet to send: sequence:104, type:4, length:64
+2026-12-03 15:47:59,702-PyMumble-DEBUG-audio packet to send: sequence:106, type:4, length:64
+2026-12-03 15:47:59,722-PyMumble-DEBUG-audio packet to send: sequence:108, type:4, length:64
+2026-12-03 15:47:59,743-PyMumble-DEBUG-audio packet to send: sequence:110, type:4, length:64
+2026-12-03 15:47:59,763-PyMumble-DEBUG-audio packet to send: sequence:112, type:4, length:64
+2026-12-03 15:47:59,784-PyMumble-DEBUG-audio packet to send: sequence:114, type:4, length:64
+2026-12-03 15:47:59,805-PyMumble-DEBUG-audio packet to send: sequence:116, type:4, length:64
+2026-12-03 15:47:59,825-PyMumble-DEBUG-audio packet to send: sequence:118, type:4, length:64
+2026-12-03 15:47:59,847-PyMumble-DEBUG-audio packet to send: sequence:120, type:4, length:64
+2026-12-03 15:47:59,867-PyMumble-DEBUG-audio packet to send: sequence:122, type:4, length:64
+2026-12-03 15:47:59,888-PyMumble-DEBUG-audio packet to send: sequence:124, type:4, length:64
+2026-12-03 15:47:59,908-PyMumble-DEBUG-audio packet to send: sequence:126, type:4, length:64
+2026-12-03 15:47:59,929-PyMumble-DEBUG-audio packet to send: sequence:128, type:4, length:65
+2026-12-03 15:47:59,950-PyMumble-DEBUG-audio packet to send: sequence:130, type:4, length:65
+2026-12-03 15:47:59,970-PyMumble-DEBUG-audio packet to send: sequence:132, type:4, length:65
+2026-12-03 15:47:59,991-PyMumble-DEBUG-audio packet to send: sequence:134, type:4, length:65
+2026-12-03 15:48:00,011-PyMumble-DEBUG-audio packet to send: sequence:136, type:4, length:65
+2026-12-03 15:48:00,022-PyMumble-DEBUG-audio packet to send: sequence:138, type:4, length:65
+2026-12-03 15:48:00,042-PyMumble-DEBUG-audio packet to send: sequence:140, type:4, length:65
+2026-12-03 15:48:00,063-PyMumble-DEBUG-audio packet to send: sequence:142, type:4, length:65
+2026-12-03 15:48:00,083-PyMumble-DEBUG-audio packet to send: sequence:144, type:4, length:65
+2026-12-03 15:48:00,104-PyMumble-DEBUG-audio packet to send: sequence:146, type:4, length:65
+2026-12-03 15:48:00,124-PyMumble-DEBUG-audio packet to send: sequence:148, type:4, length:65
+2026-12-03 15:48:00,145-PyMumble-DEBUG-audio packet to send: sequence:150, type:4, length:65
+2026-12-03 15:48:00,165-PyMumble-DEBUG-audio packet to send: sequence:152, type:4, length:65
+2026-12-03 15:48:00,186-PyMumble-DEBUG-audio packet to send: sequence:154, type:4, length:65
+2026-12-03 15:48:00,207-PyMumble-DEBUG-audio packet to send: sequence:156, type:4, length:65
+2026-12-03 15:48:00,227-PyMumble-DEBUG-audio packet to send: sequence:158, type:4, length:65
+2026-12-03 15:48:00,248-PyMumble-DEBUG-audio packet to send: sequence:160, type:4, length:65
+2026-12-03 15:48:00,269-PyMumble-DEBUG-audio packet to send: sequence:162, type:4, length:65
+2026-12-03 15:48:00,289-PyMumble-DEBUG-audio packet to send: sequence:164, type:4, length:65
+2026-12-03 15:48:00,310-PyMumble-DEBUG-audio packet to send: sequence:166, type:4, length:65
+2026-12-03 15:48:00,330-PyMumble-DEBUG-audio packet to send: sequence:168, type:4, length:65
+2026-12-03 15:48:00,351-PyMumble-DEBUG-audio packet to send: sequence:170, type:4, length:65
+2026-12-03 15:48:00,362-PyMumble-DEBUG-audio packet to send: sequence:172, type:4, length:65
+2026-12-03 15:48:00,382-PyMumble-DEBUG-audio packet to send: sequence:174, type:4, length:65
+2026-12-03 15:48:00,403-PyMumble-DEBUG-audio packet to send: sequence:176, type:4, length:65
+2026-12-03 15:48:00,423-PyMumble-DEBUG-audio packet to send: sequence:178, type:4, length:65
+2026-12-03 15:48:00,444-PyMumble-DEBUG-audio packet to send: sequence:180, type:4, length:65
+2026-12-03 15:48:00,465-PyMumble-DEBUG-audio packet to send: sequence:182, type:4, length:65
+2026-12-03 15:48:00,485-PyMumble-DEBUG-audio packet to send: sequence:184, type:4, length:65
+2026-12-03 15:48:00,506-PyMumble-DEBUG-audio packet to send: sequence:186, type:4, length:65
+2026-12-03 15:48:00,526-PyMumble-DEBUG-audio packet to send: sequence:188, type:4, length:65
+2026-12-03 15:48:00,547-PyMumble-DEBUG-audio packet to send: sequence:190, type:4, length:65
+2026-12-03 15:48:00,568-PyMumble-DEBUG-audio packet to send: sequence:192, type:4, length:65
+2026-12-03 15:48:00,588-PyMumble-DEBUG-audio packet to send: sequence:194, type:4, length:65
+2026-12-03 15:48:00,609-PyMumble-DEBUG-audio packet to send: sequence:196, type:4, length:65
+2026-12-03 15:48:00,629-PyMumble-DEBUG-audio packet to send: sequence:198, type:4, length:65
+2026-12-03 15:48:00,650-PyMumble-DEBUG-audio packet to send: sequence:200, type:4, length:65
+2026-12-03 15:48:00,670-PyMumble-DEBUG-audio packet to send: sequence:202, type:4, length:65
+2026-12-03 15:48:00,691-PyMumble-DEBUG-audio packet to send: sequence:204, type:4, length:65
+2026-12-03 15:48:00,701-PyMumble-DEBUG-audio packet to send: sequence:206, type:4, length:65
+2026-12-03 15:48:00,722-PyMumble-DEBUG-audio packet to send: sequence:208, type:4, length:65
+2026-12-03 15:48:00,743-PyMumble-DEBUG-audio packet to send: sequence:210, type:4, length:65
+2026-12-03 15:48:00,763-PyMumble-DEBUG-audio packet to send: sequence:212, type:4, length:65
+2026-12-03 15:48:00,784-PyMumble-DEBUG-audio packet to send: sequence:214, type:4, length:65
+2026-12-03 15:48:00,804-PyMumble-DEBUG-audio packet to send: sequence:216, type:4, length:65
+2026-12-03 15:48:00,825-PyMumble-DEBUG-audio packet to send: sequence:218, type:4, length:65
+2026-12-03 15:48:00,846-PyMumble-DEBUG-audio packet to send: sequence:220, type:4, length:65
+2026-12-03 15:48:00,866-PyMumble-DEBUG-audio packet to send: sequence:222, type:4, length:65
+2026-12-03 15:48:00,887-PyMumble-DEBUG-audio packet to send: sequence:224, type:4, length:65
+2026-12-03 15:48:00,907-PyMumble-DEBUG-audio packet to send: sequence:226, type:4, length:65
+2026-12-03 15:48:00,928-PyMumble-DEBUG-audio packet to send: sequence:228, type:4, length:65
+2026-12-03 15:48:00,948-PyMumble-DEBUG-audio packet to send: sequence:230, type:4, length:65
+2026-12-03 15:48:00,969-PyMumble-DEBUG-audio packet to send: sequence:232, type:4, length:65
+2026-12-03 15:48:00,989-PyMumble-DEBUG-audio packet to send: sequence:234, type:4, length:65
+2026-12-03 15:48:01,010-PyMumble-DEBUG-audio packet to send: sequence:236, type:4, length:65
+2026-12-03 15:48:01,031-PyMumble-DEBUG-audio packet to send: sequence:238, type:4, length:65
+2026-12-03 15:48:01,051-PyMumble-DEBUG-audio packet to send: sequence:240, type:4, length:65
+2026-12-03 15:48:01,062-PyMumble-DEBUG-audio packet to send: sequence:242, type:4, length:65
+2026-12-03 15:48:01,082-PyMumble-DEBUG-audio packet to send: sequence:244, type:4, length:65
+2026-12-03 15:48:01,103-PyMumble-DEBUG-audio packet to send: sequence:246, type:4, length:65
+2026-12-03 15:48:01,123-PyMumble-DEBUG-audio packet to send: sequence:248, type:4, length:65
+2026-12-03 15:48:01,144-PyMumble-DEBUG-audio packet to send: sequence:250, type:4, length:65
+2026-12-03 15:48:01,164-PyMumble-DEBUG-audio packet to send: sequence:252, type:4, length:65
+2026-12-03 15:48:01,185-PyMumble-DEBUG-audio packet to send: sequence:254, type:4, length:65
+2026-12-03 15:48:01,205-PyMumble-DEBUG-audio packet to send: sequence:256, type:4, length:65
+2026-12-03 15:48:01,226-PyMumble-DEBUG-audio packet to send: sequence:258, type:4, length:65
+2026-12-03 15:48:01,246-PyMumble-DEBUG-audio packet to send: sequence:260, type:4, length:65
+2026-12-03 15:48:01,267-PyMumble-DEBUG-audio packet to send: sequence:262, type:4, length:65
+2026-12-03 15:48:01,288-PyMumble-DEBUG-audio packet to send: sequence:264, type:4, length:65
+2026-12-03 15:48:01,308-PyMumble-DEBUG-audio packet to send: sequence:266, type:4, length:65
+2026-12-03 15:48:01,329-PyMumble-DEBUG-audio packet to send: sequence:268, type:4, length:65
+2026-12-03 15:48:01,350-PyMumble-DEBUG-audio packet to send: sequence:270, type:4, length:65
+2026-12-03 15:48:01,371-PyMumble-DEBUG-audio packet to send: sequence:272, type:4, length:65
+2026-12-03 15:48:01,391-PyMumble-DEBUG-audio packet to send: sequence:274, type:4, length:65
+2026-12-03 15:48:01,402-PyMumble-DEBUG-audio packet to send: sequence:276, type:4, length:65
+2026-12-03 15:48:01,422-PyMumble-DEBUG-audio packet to send: sequence:278, type:4, length:65
+2026-12-03 15:48:01,443-PyMumble-DEBUG-audio packet to send: sequence:280, type:4, length:65
+2026-12-03 15:48:01,464-PyMumble-DEBUG-audio packet to send: sequence:282, type:4, length:65
+2026-12-03 15:48:01,484-PyMumble-DEBUG-audio packet to send: sequence:284, type:4, length:65
+2026-12-03 15:48:01,506-PyMumble-DEBUG-audio packet to send: sequence:286, type:4, length:65
+2026-12-03 15:48:01,526-PyMumble-DEBUG-audio packet to send: sequence:288, type:4, length:65
+2026-12-03 15:48:01,547-PyMumble-DEBUG-audio packet to send: sequence:290, type:4, length:65
+2026-12-03 15:48:01,568-PyMumble-DEBUG-audio packet to send: sequence:292, type:4, length:65
+2026-12-03 15:48:01,588-PyMumble-DEBUG-audio packet to send: sequence:294, type:4, length:65
+2026-12-03 15:48:01,609-PyMumble-DEBUG-audio packet to send: sequence:296, type:4, length:65
+2026-12-03 15:48:01,630-PyMumble-DEBUG-audio packet to send: sequence:298, type:4, length:65
+2026-12-03 15:48:01,650-PyMumble-DEBUG-audio packet to send: sequence:300, type:4, length:65
+2026-12-03 15:48:01,671-PyMumble-DEBUG-audio packet to send: sequence:302, type:4, length:65
+2026-12-03 15:48:01,681-PyMumble-DEBUG-audio packet to send: sequence:304, type:4, length:65
+2026-12-03 15:48:01,702-PyMumble-DEBUG-audio packet to send: sequence:306, type:4, length:65
+2026-12-03 15:48:01,722-PyMumble-DEBUG-audio packet to send: sequence:308, type:4, length:65
+2026-12-03 15:48:01,743-PyMumble-DEBUG-audio packet to send: sequence:310, type:4, length:65
+2026-12-03 15:48:01,763-PyMumble-DEBUG-audio packet to send: sequence:312, type:4, length:65
+2026-12-03 15:48:01,784-PyMumble-DEBUG-audio packet to send: sequence:314, type:4, length:65
+2026-12-03 15:48:01,804-PyMumble-DEBUG-audio packet to send: sequence:316, type:4, length:65
+2026-12-03 15:48:01,825-PyMumble-DEBUG-audio packet to send: sequence:318, type:4, length:65
+2026-12-03 15:48:01,845-PyMumble-DEBUG-audio packet to send: sequence:320, type:4, length:65
+2026-12-03 15:48:01,866-PyMumble-DEBUG-audio packet to send: sequence:322, type:4, length:65
+2026-12-03 15:48:01,887-PyMumble-DEBUG-audio packet to send: sequence:324, type:4, length:65
+2026-12-03 15:48:01,907-PyMumble-DEBUG-audio packet to send: sequence:326, type:4, length:65
+2026-12-03 15:48:01,928-PyMumble-DEBUG-audio packet to send: sequence:328, type:4, length:65
+2026-12-03 15:48:01,948-PyMumble-DEBUG-audio packet to send: sequence:330, type:4, length:65
+2026-12-03 15:48:01,969-PyMumble-DEBUG-audio packet to send: sequence:332, type:4, length:65
+2026-12-03 15:48:01,989-PyMumble-DEBUG-audio packet to send: sequence:334, type:4, length:65
+2026-12-03 15:48:02,010-PyMumble-DEBUG-audio packet to send: sequence:336, type:4, length:65
+2026-12-03 15:48:02,030-PyMumble-DEBUG-audio packet to send: sequence:338, type:4, length:65
+2026-12-03 15:48:02,051-PyMumble-DEBUG-audio packet to send: sequence:340, type:4, length:65
+2026-12-03 15:48:02,061-PyMumble-DEBUG-audio packet to send: sequence:342, type:4, length:65
+2026-12-03 15:48:02,082-PyMumble-DEBUG-audio packet to send: sequence:344, type:4, length:65
+2026-12-03 15:48:02,102-PyMumble-DEBUG-audio packet to send: sequence:346, type:4, length:65
+2026-12-03 15:48:02,123-PyMumble-DEBUG-audio packet to send: sequence:348, type:4, length:65
+2026-12-03 15:48:02,143-PyMumble-DEBUG-audio packet to send: sequence:350, type:4, length:65
+2026-12-03 15:48:02,164-PyMumble-DEBUG-audio packet to send: sequence:352, type:4, length:65
+2026-12-03 15:48:02,184-PyMumble-DEBUG-audio packet to send: sequence:354, type:4, length:65
+2026-12-03 15:48:02,205-PyMumble-DEBUG-audio packet to send: sequence:356, type:4, length:65
+2026-12-03 15:48:02,225-PyMumble-DEBUG-audio packet to send: sequence:358, type:4, length:65
+2026-12-03 15:48:02,246-PyMumble-DEBUG-audio packet to send: sequence:360, type:4, length:65
+2026-12-03 15:48:02,267-PyMumble-DEBUG-audio packet to send: sequence:362, type:4, length:65
+2026-12-03 15:48:02,287-PyMumble-DEBUG-audio packet to send: sequence:364, type:4, length:65
+2026-12-03 15:48:02,308-PyMumble-DEBUG-audio packet to send: sequence:366, type:4, length:65
+2026-12-03 15:48:02,328-PyMumble-DEBUG-audio packet to send: sequence:368, type:4, length:65
+2026-12-03 15:48:02,349-PyMumble-DEBUG-audio packet to send: sequence:370, type:4, length:65
+2026-12-03 15:48:02,369-PyMumble-DEBUG-audio packet to send: sequence:372, type:4, length:65
+2026-12-03 15:48:02,390-PyMumble-DEBUG-audio packet to send: sequence:374, type:4, length:65
+2026-12-03 15:48:02,410-PyMumble-DEBUG-audio packet to send: sequence:376, type:4, length:65
+2026-12-03 15:48:02,431-PyMumble-DEBUG-audio packet to send: sequence:378, type:4, length:65
+2026-12-03 15:48:02,441-PyMumble-DEBUG-audio packet to send: sequence:380, type:4, length:65
+2026-12-03 15:48:02,462-PyMumble-DEBUG-audio packet to send: sequence:382, type:4, length:65
+2026-12-03 15:48:02,482-PyMumble-DEBUG-audio packet to send: sequence:384, type:4, length:65
+2026-12-03 15:48:02,503-PyMumble-DEBUG-audio packet to send: sequence:386, type:4, length:65
+2026-12-03 15:48:02,523-PyMumble-DEBUG-audio packet to send: sequence:388, type:4, length:65
+2026-12-03 15:48:02,544-PyMumble-DEBUG-audio packet to send: sequence:390, type:4, length:65
+2026-12-03 15:48:02,564-PyMumble-DEBUG-audio packet to send: sequence:392, type:4, length:65
+2026-12-03 15:48:02,585-PyMumble-DEBUG-audio packet to send: sequence:394, type:4, length:65
+2026-12-03 15:48:02,605-PyMumble-DEBUG-audio packet to send: sequence:396, type:4, length:65
+2026-12-03 15:48:02,626-PyMumble-DEBUG-audio packet to send: sequence:398, type:4, length:65
+2026-12-03 15:48:02,646-PyMumble-DEBUG-audio packet to send: sequence:400, type:4, length:65
+2026-12-03 15:48:02,667-PyMumble-DEBUG-audio packet to send: sequence:402, type:4, length:65
+2026-12-03 15:48:02,687-PyMumble-DEBUG-audio packet to send: sequence:404, type:4, length:65
+2026-12-03 15:48:02,708-PyMumble-DEBUG-audio packet to send: sequence:406, type:4, length:65
+2026-12-03 15:48:02,729-PyMumble-DEBUG-audio packet to send: sequence:408, type:4, length:65
+2026-12-03 15:48:02,749-PyMumble-DEBUG-audio packet to send: sequence:410, type:4, length:65
+2026-12-03 15:48:02,770-PyMumble-DEBUG-audio packet to send: sequence:412, type:4, length:65
+2026-12-03 15:48:02,790-PyMumble-DEBUG-audio packet to send: sequence:414, type:4, length:65
+2026-12-03 15:48:02,811-PyMumble-DEBUG-audio packet to send: sequence:416, type:4, length:65
+2026-12-03 15:48:02,821-PyMumble-DEBUG-audio packet to send: sequence:418, type:4, length:65
+2026-12-03 15:48:02,842-PyMumble-DEBUG-audio packet to send: sequence:420, type:4, length:65
+2026-12-03 15:48:02,862-PyMumble-DEBUG-audio packet to send: sequence:422, type:4, length:65
+2026-12-03 15:48:02,883-PyMumble-DEBUG-audio packet to send: sequence:424, type:4, length:65
+2026-12-03 15:48:02,904-PyMumble-DEBUG-audio packet to send: sequence:426, type:4, length:65
+2026-12-03 15:48:02,924-PyMumble-DEBUG-audio packet to send: sequence:428, type:4, length:65
+2026-12-03 15:48:02,945-PyMumble-DEBUG-audio packet to send: sequence:430, type:4, length:65
+2026-12-03 15:48:02,965-PyMumble-DEBUG-audio packet to send: sequence:432, type:4, length:65
+2026-12-03 15:48:02,986-PyMumble-DEBUG-audio packet to send: sequence:434, type:4, length:65
+2026-12-03 15:48:03,006-PyMumble-DEBUG-audio packet to send: sequence:436, type:4, length:65
+2026-12-03 15:48:03,027-PyMumble-DEBUG-audio packet to send: sequence:438, type:4, length:65
+2026-12-03 15:48:03,047-PyMumble-DEBUG-audio packet to send: sequence:440, type:4, length:65
+2026-12-03 15:48:03,068-PyMumble-DEBUG-audio packet to send: sequence:442, type:4, length:65
+2026-12-03 15:48:03,089-PyMumble-DEBUG-audio packet to send: sequence:444, type:4, length:65
+2026-12-03 15:48:03,109-PyMumble-DEBUG-audio packet to send: sequence:446, type:4, length:65
+2026-12-03 15:48:03,130-PyMumble-DEBUG-audio packet to send: sequence:448, type:4, length:65
+2026-12-03 15:48:03,150-PyMumble-DEBUG-audio packet to send: sequence:450, type:4, length:65
+2026-12-03 15:48:03,171-PyMumble-DEBUG-audio packet to send: sequence:452, type:4, length:65
+2026-12-03 15:48:03,191-PyMumble-DEBUG-audio packet to send: sequence:454, type:4, length:65
+2026-12-03 15:48:03,202-PyMumble-DEBUG-audio packet to send: sequence:456, type:4, length:65
+2026-12-03 15:48:03,222-PyMumble-DEBUG-audio packet to send: sequence:458, type:4, length:65
+2026-12-03 15:48:03,243-PyMumble-DEBUG-audio packet to send: sequence:460, type:4, length:65
+2026-12-03 15:48:03,263-PyMumble-DEBUG-audio packet to send: sequence:462, type:4, length:65
+2026-12-03 15:48:03,284-PyMumble-DEBUG-audio packet to send: sequence:464, type:4, length:65
+2026-12-03 15:48:03,304-PyMumble-DEBUG-audio packet to send: sequence:466, type:4, length:65
+2026-12-03 15:48:03,325-PyMumble-DEBUG-audio packet to send: sequence:468, type:4, length:65
+2026-12-03 15:48:03,346-PyMumble-DEBUG-audio packet to send: sequence:470, type:4, length:65
+2026-12-03 15:48:03,366-PyMumble-DEBUG-audio packet to send: sequence:472, type:4, length:65
+2026-12-03 15:48:03,387-PyMumble-DEBUG-audio packet to send: sequence:474, type:4, length:65
+2026-12-03 15:48:03,407-PyMumble-DEBUG-audio packet to send: sequence:476, type:4, length:65
+2026-12-03 15:48:03,428-PyMumble-DEBUG-audio packet to send: sequence:478, type:4, length:65
+2026-12-03 15:48:03,448-PyMumble-DEBUG-audio packet to send: sequence:480, type:4, length:65
+2026-12-03 15:48:03,469-PyMumble-DEBUG-audio packet to send: sequence:482, type:4, length:65
+2026-12-03 15:48:03,490-PyMumble-DEBUG-audio packet to send: sequence:484, type:4, length:65
+2026-12-03 15:48:03,510-PyMumble-DEBUG-audio packet to send: sequence:486, type:4, length:65
+2026-12-03 15:48:03,531-PyMumble-DEBUG-audio packet to send: sequence:488, type:4, length:65
+2026-12-03 15:48:03,541-PyMumble-DEBUG-audio packet to send: sequence:490, type:4, length:65
+2026-12-03 15:48:03,562-PyMumble-DEBUG-audio packet to send: sequence:492, type:4, length:65
+2026-12-03 15:48:03,582-PyMumble-DEBUG-audio packet to send: sequence:494, type:4, length:65
+2026-12-03 15:48:03,603-PyMumble-DEBUG-audio packet to send: sequence:496, type:4, length:65
+2026-12-03 15:48:03,624-PyMumble-DEBUG-audio packet to send: sequence:498, type:4, length:65
+talked 5.0 s in Local

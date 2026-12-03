@@ -1,0 +1,3 @@
+raw user state: {'session': 9, 'channel_id': 1, 'name': 'Dispatch'}
+me: Dispatch in Local {} codec opus: True
+talked 4.0 s in Local

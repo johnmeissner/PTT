@@ -1,0 +1,6 @@
+<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map>
+    <string name="defaultUsername">Unit 7</string>
+    <boolean name="name_confirmed" value="true" />
+    <long name="last_server_id" value="1" />
+</map>

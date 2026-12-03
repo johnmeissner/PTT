@@ -1,0 +1,4 @@
+raw user state: {'session': 14, 'channel_id': 1, 'name': 'Monitor'}
+me: Monitor in Local {} codec opus: True
+heard: {}
+texts: ['<!--rmptt:notice:v1;from=Unit%207;id=206e5f43--><b><span style="color:#ff8f00">📢 NOTICE:</span></b> All units return to base', '<!--rmptt:alarm:v1;from=Unit%207;id=7af28390--><b><span style="color:#e53935">🚨 ALERT:</span> Emergency — need immediate assistance</b>', '<!--rmptt:text:v1;from=Unit%207;id=95e1125b-->Gate code 4471', '<!--rmptt:notice:v1;from=Dispatch;id=6f8cad89--><b><span style="color:#ff8f00">📢 NOTICE:</span></b> Shift change at 1800', '<!--rmptt:text:v1;from=Dispatch;id=dcc4c536-->Radio check']

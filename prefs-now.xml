@@ -1,0 +1,9 @@
+<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map>
+    <string name="defaultUsername">Unit 7</string>
+    <boolean name="name_confirmed" value="true" />
+    <string name="last_tg_1">Local</string>
+    <long name="last_server_id" value="1" />
+    <string name="last_tg_2">Local</string>
+    <boolean name="forceTcp" value="true" />
+</map>

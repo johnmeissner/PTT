@@ -1,0 +1,4 @@
+raw user state: {'session': 12, 'channel_id': 1, 'name': 'Monitor'}
+me: Monitor in Local {} codec opus: True
+heard: {'Dispatch': 250}
+texts: []
