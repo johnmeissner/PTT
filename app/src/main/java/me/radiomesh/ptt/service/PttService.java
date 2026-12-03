@@ -245,6 +245,7 @@ public class PttService extends HumlaService implements SharedPreferences.OnShar
         mPendingUntrusted = null;
         mLastError = null;
         mReceiving.clear();
+        mMissingReported = null;
         Prefs.get(this).edit().putLong(Prefs.LAST_SERVER_ID, id).apply();
         rememberAppliedAudioPrefs();
     }
@@ -413,6 +414,11 @@ public class PttService extends HumlaService implements SharedPreferences.OnShar
 
     /** Talkgroups to show: the server's configured list, or every channel. */
     public List<Talkgroup> getTalkgroups() {
+        return getTalkgroups(true);
+    }
+
+    /** @param includeCurrent also list the channel we're in when it isn't one of the talkgroups */
+    private List<Talkgroup> getTalkgroups(boolean includeCurrent) {
         List<Talkgroup> out = new ArrayList<>();
         if (!isSynchronized()) return out;
         IChannel root;
@@ -422,22 +428,46 @@ public class PttService extends HumlaService implements SharedPreferences.OnShar
             return out;
         }
         if (root == null) return out;
+        IChannel current = sessionChannel();
+        List<? extends IChannel> subs = root.getSubchannels();
+        boolean filtered = false;
         if (mEntry != null && !mEntry.talkgroups.isEmpty()) {
+            List<String> missing = new ArrayList<>();
             for (String p : mEntry.talkgroups) {
                 IChannel c = findChannel(root, p);
-                if (c != null) out.add(new Talkgroup(c.getId(), displayName(c), pathOf(c), 0));
+                if (c == null) missing.add(p);
+                else if (!contains(out, c.getId())) out.add(new Talkgroup(c.getId(), displayName(c), pathOf(c), 0));
             }
-            return out;
+            filtered = !out.isEmpty();
+            reportMissingTalkgroups(missing, out.isEmpty());
         }
-        List<? extends IChannel> subs = root.getSubchannels();
-        IChannel current = sessionChannel();
-        // The root channel is usually just a lobby: list it only if it's all there is, or if
-        // that's where we are (so the active talkgroup is always visible).
-        if (subs == null || subs.isEmpty() || (current != null && current.getId() == root.getId())) {
-            out.add(new Talkgroup(root.getId(), displayName(root), "", 0));
+        if (!filtered) {
+            // No list configured, or none of its names exist here: show every channel. The root
+            // channel is usually just a lobby, so it's listed only if it's all there is.
+            if (subs == null || subs.isEmpty()) {
+                out.add(new Talkgroup(root.getId(), displayName(root), "", 0));
+            } else {
+                flatten(root, 0, out);
+            }
         }
-        if (subs != null && !subs.isEmpty()) flatten(root, 0, out);
+        // Always show where we are (e.g. the root lobby, or a channel outside the configured list).
+        if (includeCurrent && current != null && !contains(out, current.getId())) {
+            out.add(0, new Talkgroup(current.getId(), displayName(current), pathOf(current), 0));
+        }
         return out;
+    }
+
+    private String mMissingReported;
+
+    /** Tells the user (once per connection and list) which configured talkgroups don't exist. */
+    private void reportMissingTalkgroups(List<String> missing, boolean noneMatched) {
+        if (missing.isEmpty()) return;
+        String key = missing.toString();
+        if (key.equals(mMissingReported)) return;
+        mMissingReported = key;
+        String names = TextUtils.join(", ", missing);
+        Log.w(TAG, "Configured talkgroups not on this server: " + names);
+        notifyMessage(getString(noneMatched ? R.string.talkgroupsNoneMatch : R.string.talkgroupsSomeMissing, names));
     }
 
     private void flatten(IChannel parent, int depth, List<Talkgroup> out) {
@@ -469,14 +499,14 @@ public class PttService extends HumlaService implements SharedPreferences.OnShar
     static IChannel findChannel(IChannel root, String path) {
         if (root == null || path == null) return null;
         List<String> segs = new ArrayList<>();
-        for (String p : path.trim().split("/")) if (!p.trim().isEmpty()) segs.add(p.trim());
+        for (String p : path.split("/")) if (!norm(p).isEmpty()) segs.add(p);
         if (segs.isEmpty()) return root;
-        if (segs.size() > 1 && segs.get(0).equalsIgnoreCase(root.getName())) segs.remove(0);
+        if (segs.size() > 1 && same(segs.get(0), root.getName())) segs.remove(0);
         IChannel c = root;
         for (String seg : segs) {
             IChannel next = null;
             for (IChannel sub : c.getSubchannels()) {
-                if (sub != null && seg.equalsIgnoreCase(sub.getName())) {
+                if (sub != null && same(seg, sub.getName())) {
                     next = sub;
                     break;
                 }
@@ -488,10 +518,26 @@ public class PttService extends HumlaService implements SharedPreferences.OnShar
         return c;
     }
 
+    /** Channel names compare ignoring case, extra/odd whitespace and surrounding quotes. */
+    static String norm(String s) {
+        if (s == null) return "";
+        String t = s.replace('\u00A0', ' ').replace('\u2007', ' ').replace('\u202F', ' ')
+                .replace("\u200B", "").replace("\uFEFF", "");
+        t = t.trim();
+        if (t.length() >= 2 && (t.startsWith("\"") && t.endsWith("\"") || t.startsWith("'") && t.endsWith("'"))) {
+            t = t.substring(1, t.length() - 1).trim();
+        }
+        return t.replaceAll("\\s+", " ").toLowerCase(Locale.ROOT);
+    }
+
+    private static boolean same(String a, String b) {
+        return norm(a).equals(norm(b));
+    }
+
     private static IChannel searchTree(IChannel root, String name) {
         for (IChannel sub : root.getSubchannels()) {
             if (sub == null) continue;
-            if (name.equalsIgnoreCase(sub.getName())) return sub;
+            if (same(name, sub.getName())) return sub;
             IChannel f = searchTree(sub, name);
             if (f != null) return f;
         }
@@ -701,7 +747,7 @@ public class PttService extends HumlaService implements SharedPreferences.OnShar
         } catch (RuntimeException e) {
             return;
         }
-        List<Talkgroup> allowed = getTalkgroups();
+        List<Talkgroup> allowed = getTalkgroups(false);
         IChannel target = null;
         String last = Prefs.lastTalkgroup(this, mEntry.id);
         if (last != null) target = findChannel(root, last);

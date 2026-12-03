@@ -253,12 +253,18 @@ public final class ManagedConfig {
                 .putStringSet(PREF_MANAGED_KEYS, managedNow).apply();
     }
 
-    /** Names/paths separated by ';' or new lines. */
+    /**
+     * Names/paths separated by ';', new lines, '|' or ','. A JSON-style list
+     * (["Local","Radio"]) also works, since consoles sometimes send one.
+     */
     public static List<String> splitChannels(String s) {
         List<String> out = new ArrayList<>();
         if (s == null) return out;
-        for (String part : s.split("[;\\n\\r]+")) {
-            String t = part.trim();
+        s = s.trim();
+        if (s.startsWith("[") && s.endsWith("]")) s = s.substring(1, s.length() - 1);
+        for (String part : s.split("[;\\n\\r|,]+")) {
+            String t = part.replace('\u00A0', ' ').trim();
+            if (t.length() >= 2 && t.startsWith("\"") && t.endsWith("\"")) t = t.substring(1, t.length() - 1).trim();
             if (!t.isEmpty()) out.add(t);
         }
         return out;

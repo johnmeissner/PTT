@@ -14,6 +14,8 @@
     <string name="emptyOffline">Offline. Tap to connect.</string>
     <string name="emptyError">Offline: %1$s\n\nTap to try again.</string>
     <string name="emptyReconnecting">Connection lost: %1$s\nRetrying… tap to retry now.</string>
+    <string name="talkgroupsNoneMatch">None of the configured talkgroups exist on this server (%1$s). Showing all channels.</string>
+    <string name="talkgroupsSomeMissing">Talkgroups not found on this server: %1$s</string>
     <string name="emptyNoTalkgroups">No talkgroups on this server.</string>
     <string name="badgeTx">TX</string>
     <string name="badgeRx">RX</string>
