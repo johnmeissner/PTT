@@ -20,6 +20,8 @@ jobs:
         image: mumblevoip/mumble-server:latest
         env:
           MUMBLE_SUPERUSER_PASSWORD: ci-superuser
+          # All test clients share one IP (the Docker gateway); don't let autoban lock them out.
+          MUMBLE_CONFIG_AUTOBAN_ATTEMPTS: '0'
         ports:
           - 64738:64738/tcp
           - 64738:64738/udp
