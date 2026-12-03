@@ -45,8 +45,9 @@ def set_start_with_windows(on: bool):
 
 
 class AppController:
-    def __init__(self, app: QApplication, minimized=False):
+    def __init__(self, app: QApplication, minimized=False, interactive=True):
         self.app = app
+        self.interactive = interactive
         self.cfg = Config()
         self.audio = AudioEngine()
         self._apply_audio()
@@ -64,7 +65,8 @@ class AppController:
         self.policy_timer.start()
         if not minimized:
             self.window.show()
-        QTimer.singleShot(300, self._startup)
+        if interactive:
+            QTimer.singleShot(300, self._startup)
 
     # ----------------------------------------------------------------- startup
     def _startup(self):
@@ -224,9 +226,12 @@ def selftest() -> int:
     import tempfile
 
     os.environ["RADIOMESH_PTT_HOME"] = tempfile.mkdtemp()
+    import threading
+
+    threading.Timer(60, lambda: os._exit(3)).start()  # never hang a CI runner
     app = QApplication(sys.argv)
     app.setStyleSheet(S.stylesheet())
-    ctl = AppController(app, minimized=True)
+    ctl = AppController(app, minimized=True, interactive=False)
     ctl.window.show()
     QTimer.singleShot(1500, ctl.quit)
     app.exec()
@@ -236,7 +241,7 @@ def selftest() -> int:
     if out:  # the windowed exe has no console
         with open(out, "w", encoding="utf-8") as f:
             f.write(msg + "\n")
-    return 0
+    os._exit(0)  # don't wait for audio/BLE threads
 
 
 def main(argv=None) -> int:

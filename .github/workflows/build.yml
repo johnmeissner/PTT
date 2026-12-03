@@ -122,6 +122,7 @@ jobs:
   windows:
     name: Windows app
     runs-on: windows-latest
+    timeout-minutes: 40
     defaults:
       run:
         shell: bash
@@ -165,7 +166,7 @@ jobs:
         working-directory: desktop
         run: |
           export QT_QPA_PLATFORM=offscreen RADIOMESH_SELFTEST_OUT="$RUNNER_TEMP/selftest.txt"
-          "dist/Radiomesh PTT/Radiomesh PTT.exe" --selftest || true
+          timeout 120 "dist/Radiomesh PTT/Radiomesh PTT.exe" --selftest || echo "exit code $?"
           cat "$RUNNER_TEMP/selftest.txt" || { echo "::error::self-test produced no output"; exit 1; }
           grep -q "selftest ok" "$RUNNER_TEMP/selftest.txt" || { echo "::error::self-test failed"; exit 1; }
           cat "$RUNNER_TEMP/selftest.txt" >> "$GITHUB_STEP_SUMMARY"
