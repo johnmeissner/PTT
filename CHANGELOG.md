@@ -3,6 +3,17 @@
 Each GitHub release lists the commits it contains. This file summarises
 notable changes by version line.
 
+## Unreleased → next build
+
+- **Alerts tab** beside the Radio tab: preset message buttons configurable by
+  MDM (`alert_buttons`: label, text, level, target, confirm), a custom message
+  box (`alert_free_text`, `alert_free_text_level`), and the recent message
+  history with an unread badge.
+- Messages have a type: **alarm** (siren until the set time, flashing banner,
+  screen wakes), **notice** (one chime, amber banner) or **text** (silent).
+- The banner and notification now show the message text.
+- Alerts from 1.0.16 are still recognised.
+
 ## 1.0 (continued)
 
 - Alert button: hold to alert everyone in the talkgroup (alarm, vibration,

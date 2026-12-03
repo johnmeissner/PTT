@@ -13,27 +13,37 @@
         android:layout_height="?attr/actionBarSize"
         app:title="@string/app_name" />
 
-    <include layout="@layout/part_talkgroups"
+    <com.google.android.material.tabs.TabLayout
+        android:id="@+id/tabs"
         android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1.25" />
+        android:layout_height="wrap_content"
+        android:background="@color/bg"
+        app:tabIndicatorColor="@color/accent"
+        app:tabIndicatorFullWidth="true"
+        app:tabSelectedTextColor="@color/text"
+        app:tabTextColor="@color/textMuted"
+        app:tabIconTint="@color/tab_icon"
+        app:tabInlineLabel="true"
+        app:tabRippleColor="@color/surfaceHigh" />
 
     <include layout="@layout/part_alert_banner" />
-
-    <include layout="@layout/part_lcd" />
 
     <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_weight="1"
-        android:padding="10dp">
+        android:layout_weight="1">
 
-        <me.radiomesh.ptt.ui.PttButtonView
-            android:id="@+id/ptt"
-            android:layout_width="wrap_content"
+        <include
+            android:id="@+id/radioPage"
+            layout="@layout/part_radio"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent" />
+
+        <include
+            android:id="@+id/alertsPage"
+            layout="@layout/part_alerts"
+            android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:layout_gravity="center" />
-
-        <include layout="@layout/part_alert_button" />
+            android:visibility="gone" />
     </FrameLayout>
 </LinearLayout>

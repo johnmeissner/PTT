@@ -145,7 +145,8 @@ else
   fail "alert button not found"
 fi
 wait $LISTEN; echo "--- monitor bot (alert):"; cat "$OUT/listen-alert.txt"
-grep -q "ALERT from Unit 7 \[ptt-alert\]" "$OUT/listen-alert.txt" && pass "alert sent to the talkgroup" || fail "monitor bot didn't get our alert"
+grep -q "rmptt:alarm:v1;from=Unit%207" "$OUT/listen-alert.txt" && pass "alert sent to the talkgroup" || fail "monitor bot didn't get our alert"
+# a 1.0.16-format alert must still set phones off
 python3 .github/scripts/mumble_bot.py alert Local > "$OUT/bot-alert.txt" 2>&1
 sleep 2; dump alert-rx; shot 3c-alert-received
 idtext alert-rx alertBannerTitle | grep -q "ALERT from Dispatch" && pass "incoming alert banner shows Dispatch" || fail "alert banner '$(idtext alert-rx alertBannerTitle)'"
@@ -183,6 +184,39 @@ adb shell am start -W -n $PKG/me.radiomesh.ptt.ui.MainActivity >/dev/null
 for i in $(seq 1 20); do sleep 2; dump tcp; grep -q "Online" "$OUT/tcp.xml" && break; done
 [ "$(idtext tcp lcdTalkgroup)" = "Local" ] && pass "rejoined last talkgroup (Local) after restart" || fail "after restart talkgroup is '$(idtext tcp lcdTalkgroup)'"
 rx_test tcp
+
+# ---- Alerts tab: presets, custom message, receiving notices and plain messages ----
+python3 .github/scripts/mumble_bot.py listen Local 45 > "$OUT/listen-tab.txt" 2>&1 &
+LT=$!
+sleep 3
+dump tabs; tap tabs "Alerts"; sleep 2; dump alerts-tab; shot 8-alerts-tab
+grep -q 'text="Return to base"' "$OUT/alerts-tab.xml" && pass "preset buttons shown" || fail "preset buttons missing"
+tap alerts-tab "Return to base"; sleep 2
+tap alerts-tab "Emergency"; sleep 2; dump confirm; shot 8b-confirm
+grep -q "Sound the alarm" "$OUT/confirm.xml" && pass "alarm preset asks for confirmation" || fail "no confirmation for alarm preset"
+tap confirm "Send"; sleep 2
+tap alerts-tab alertsText; sleep 1
+adb shell input text "Gate%scode%s4471"; sleep 1; adb shell input keyevent KEYCODE_BACK; sleep 1
+dump typed; tap typed "Text"; sleep 1; dump typed; tap typed alertsSend; sleep 2
+dump history; shot 8c-history
+grep -q "Gate code 4471" "$OUT/history.xml" && pass "custom message in history" || fail "custom message not in history"
+python3 .github/scripts/mumble_bot.py say Local notice "Shift change at 1800" > "$OUT/bot-notice.txt" 2>&1
+sleep 2; dump notice-rx; shot 8d-notice-received
+idtext notice-rx alertBannerTitle | grep -q "NOTICE from Dispatch" && pass "notice banner shows Dispatch" || fail "notice banner '$(idtext notice-rx alertBannerTitle)'"
+idtext notice-rx alertBannerText | grep -q "Shift change at 1800" && pass "notice banner shows the message" || fail "notice text '$(idtext notice-rx alertBannerText)'"
+tap notice-rx "Dismiss"; sleep 1
+python3 .github/scripts/mumble_bot.py say Local text "Radio check" > "$OUT/bot-text.txt" 2>&1
+sleep 2; dump text-rx; shot 8e-text-received
+grep -q "Radio check" "$OUT/text-rx.xml" && pass "plain message in history" || fail "plain message not in history"
+grep -q "alertBanner" "$OUT/text-rx.xml" && fail "plain message raised a banner" || pass "plain message is silent (no banner)"
+wait $LT; echo "--- monitor bot (alerts tab):"; cat "$OUT/listen-tab.txt"
+grep -q "rmptt:notice:v1;from=Unit%207" "$OUT/listen-tab.txt" && grep -q "All units return to base" "$OUT/listen-tab.txt" \
+  && pass "preset notice sent" || fail "preset notice not received by monitor"
+grep -q "rmptt:alarm:v1;from=Unit%207" "$OUT/listen-tab.txt" && grep -q "need immediate assistance" "$OUT/listen-tab.txt" \
+  && pass "preset alarm sent" || fail "preset alarm not received by monitor"
+grep -q "rmptt:text:v1;from=Unit%207" "$OUT/listen-tab.txt" && grep -q "Gate code 4471" "$OUT/listen-tab.txt" \
+  && pass "custom text message sent" || fail "custom message not received by monitor"
+dump back-radio; tap back-radio "Radio"; sleep 1
 
 # Rotate for a landscape screenshot, then back
 adb shell settings put system accelerometer_rotation 0

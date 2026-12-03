@@ -65,25 +65,50 @@ Only keys present in the policy are applied. With `lock_managed_settings`
 | `preprocessor_enabled` | bool | `true` | Noise suppression / AGC. |
 | `inputVolume` | integer | `100` | Microphone volume %, 0–200. |
 
-### Alerts
+### Alerts and messages
 
-Holding the alert button sends an alert to everyone in the current talkgroup:
-their phones play an alarm (on the alarm volume), vibrate, show a flashing
-banner with who sent it, and post a high-priority notification. The banner
-stays until dismissed.
+The **Alerts** tab (next to **Radio**) has preset message buttons, a custom
+message box and the recent message history. The red button on the Radio tab
+(hold it) sends the emergency alarm without opening the tab. Every message has
+a type:
 
-An alert is a channel text message, `🚨 ALERT from <name> [ptt-alert]`, so it
-also shows as text in desktop Mumble clients and is carried between nodes by
-the mesh's linked-room text bridge. Any message containing `[ptt-alert]` sets
-off the alarm, so a dispatcher on a desktop client can raise one by typing it.
-Alerts are limited to one every 5 seconds per phone.
+| Type | On the other phones |
+|---|---|
+| `alarm` | Siren on the alarm volume (sounds in silent/vibrate mode), vibration, a flashing red banner that stays until dismissed, a high-priority notification, and the screen wakes. |
+| `notice` | One chime, a short buzz, an amber banner and a notification. |
+| `text` | Silent: only listed in the history (the Alerts tab shows an unread count). |
+
+Messages are ordinary Mumble channel text messages, so desktop Mumble clients
+show them (as "🚨 ALERT: …" / "📢 NOTICE: …"), and the mesh's linked-room text
+bridge carries them between nodes. A hidden marker carries the type, the real
+sender and an id (so a relayed copy is ignored). A dispatcher on a desktop
+client can raise an alarm by typing a message starting with `🚨 ALERT:`, or a
+notice with `📢 NOTICE:`; alerts from Radiomesh PTT 1.0.16 (`[ptt-alert]`) are
+still recognised. Each phone can send one alarm every 5 seconds.
+
+**Preset buttons — `alert_buttons`** (bundle array). If the policy sets it,
+even to an empty list, it replaces the built-in buttons (Emergency, Need
+backup, Return to base, All clear).
+
+| Key | Type | Meaning |
+|---|---|---|
+| `label` | string | Button text. Defaults to `text`. |
+| `text` | string | Message sent. Defaults to `label`. |
+| `level` | choice | `alarm`, `notice` (default) or `text`. |
+| `target` | string | Empty = the talkgroup the user is on; `all` = every channel on the server (that node only: the mesh bridge relays linked rooms, not the server root); or a channel name/path, e.g. `All Call`. |
+| `confirm` | bool | Ask before sending. Default: on for alarms, off otherwise. |
+
+Custom messages always go to the talkgroup the user is on.
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
-| `alert_enabled` | bool | `true` | Show the alert button. Incoming alerts always work. |
-| `alert_sound` | bool | `true` | Play the alarm for incoming alerts. |
-| `alert_vibrate` | bool | `true` | Vibrate for incoming alerts. |
-| `alert_duration` | integer | `5` | Alarm length in seconds (1–120). |
+| `alerts_tab` | bool | `true` | Show the Alerts tab. Incoming messages still sound and show a banner without it. |
+| `alert_free_text` | bool | `true` | Show the custom message box. |
+| `alert_free_text_level` | choice | `choose` | `choose` (user picks Alarm / Notice / Text), or always `alarm`, `notice` or `text`. |
+| `alert_enabled` | bool | `true` | Show the hold-to-alert button on the Radio tab. |
+| `alert_sound` | bool | `true` | Play the alarm/chime for incoming alerts and notices. |
+| `alert_vibrate` | bool | `true` | Vibrate for incoming alerts and notices. |
+| `alert_duration` | integer | `5` | Alarm length in seconds (1–120). The banner stays until dismissed. |
 
 ### Bluetooth speaker mics and PTT buttons
 
@@ -144,7 +169,14 @@ device-owner MDMs, or use the MDM's kiosk/"launch on boot"). Without it a
   "start_on_boot": true,
   "stay_awake": true,
   "ble_ptt_enabled": true,
-  "bt_auto_sco": true
+  "bt_auto_sco": true,
+  "alert_buttons": [
+    { "label": "Emergency", "text": "Emergency - need immediate assistance", "level": "alarm" },
+    { "label": "Structure fire", "text": "Structure fire reported", "level": "alarm", "target": "All Call" },
+    { "label": "Return to base", "level": "notice" },
+    { "label": "On scene", "text": "On scene", "level": "text" }
+  ],
+  "alert_free_text_level": "choose"
 }
 ```
 

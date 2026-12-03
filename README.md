@@ -9,6 +9,9 @@ for MDM-managed Android phones. App ID **`me.radiomesh.ptt.mdm`**.
   an optional transmit time limit.
 - **Alert button**: hold it to set off an alarm, vibration and a flashing
   banner on every phone in the talkgroup.
+- **Alerts tab**: preset message buttons (set by MDM) and a custom message box.
+  Messages go out as Mumble text messages; other Radiomesh PTT phones sound a
+  siren (alarm) or a chime (notice) and show a banner. Plus a message history.
 - **Talker display** showing who is talking now and who talked last (and when).
   No user lists — it behaves like a radio.
 - **MDM managed configuration**: servers with passwords, talkgroup lists,

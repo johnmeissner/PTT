@@ -113,6 +113,9 @@ public final class ManagedConfig {
         bool(Prefs.ALERT_SOUND);
         bool(Prefs.ALERT_VIBRATE);
         integer(Prefs.ALERT_DURATION, 1, 120, true);
+        bool(Prefs.ALERTS_TAB);
+        bool(Prefs.ALERT_FREE_TEXT);
+        choice(Prefs.ALERT_FREE_TEXT_LEVEL, "choose", "alarm", "notice", "text");
         bool(Prefs.HALF_DUPLEX);
         integer(Prefs.INPUT_BITRATE, 8000, 96000, true);
         choice(Prefs.FRAMES_PER_PACKET, "1", "2", "4", "6");

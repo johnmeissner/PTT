@@ -67,6 +67,25 @@ final class Alarm {
         }
     }
 
+    /** A notice: one short chime (notification volume) and a short buzz. */
+    void chime(boolean sound, boolean vibrate) {
+        if (sound) {
+            try {
+                ToneGenerator g = new ToneGenerator(AudioManager.STREAM_NOTIFICATION, ToneGenerator.MAX_VOLUME);
+                g.startTone(ToneGenerator.TONE_CDMA_ALERT_CALL_GUARD, 600);
+                new Handler(Looper.getMainLooper()).postDelayed(g::release, 900);
+            } catch (RuntimeException e) {
+                Log.w(TAG, e);
+            }
+        }
+        if (vibrate) {
+            Vibrator v = (Vibrator) mContext.getSystemService(Context.VIBRATOR_SERVICE);
+            if (v != null && v.hasVibrator()) {
+                v.vibrate(VibrationEffect.createWaveform(new long[]{0, 200, 120, 200}, -1));
+            }
+        }
+    }
+
     /** Short double beep confirming our own alert went out. */
     void sentConfirmation() {
         try {

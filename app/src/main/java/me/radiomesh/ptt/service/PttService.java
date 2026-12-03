@@ -54,6 +54,9 @@ import me.radiomesh.ptt.BuildConfig;
 import me.radiomesh.ptt.Prefs;
 import me.radiomesh.ptt.PttApp;
 import me.radiomesh.ptt.R;
+import me.radiomesh.ptt.alerts.AlertButton;
+import me.radiomesh.ptt.alerts.AlertEntry;
+import me.radiomesh.ptt.alerts.AlertMessage;
 import me.radiomesh.ptt.bluetooth.BluetoothPttController;
 import me.radiomesh.ptt.managed.ManagedConfig;
 import me.radiomesh.ptt.server.ServerEntry;
@@ -79,15 +82,10 @@ public class PttService extends HumlaService implements SharedPreferences.OnShar
     public static final String ACTION_DISMISS_ALERT = "me.radiomesh.ptt.action.DISMISS_ALERT";
     private static final int NOTIFICATION_ID = 1;
     private static final int ALERT_NOTIFICATION_ID = 2;
-    /**
-     * Alerts are channel text messages containing this marker, so they also reach (and read
-     * sensibly in) other Mumble clients, and pass through the mesh's text bridge.
-     */
-    static final String ALERT_MARKER = "[ptt-alert]";
-    private static final java.util.regex.Pattern ALERT_FROM =
-            java.util.regex.Pattern.compile("ALERT from (.+?)\\s*\\[ptt-alert\\]",
-                    java.util.regex.Pattern.CASE_INSENSITIVE);
-    private static final long ALERT_MIN_INTERVAL_MS = 5000;
+    /** Alarms are limited to one per 5 s per phone, other messages to one per second. */
+    private static final long ALARM_MIN_INTERVAL_MS = 5000;
+    private static final long MESSAGE_MIN_INTERVAL_MS = 1000;
+    private static final int HISTORY_MAX = 100;
     private static final int RECONNECT_DELAY_MS = 5000;
 
     /** UI callbacks, always on the main thread. */
@@ -119,16 +117,20 @@ public class PttService extends HumlaService implements SharedPreferences.OnShar
 
     public enum RadioState {OFFLINE, CONNECTING, ONLINE, RECONNECTING}
 
-    /** A received alert. */
+    /** A received alarm or notice, shown in the banner until dismissed. */
     public static final class Alert {
         public final String from;
         public final String talkgroup;
         public final long time;
+        public final String text;
+        public final AlertMessage.Level level;
 
-        Alert(String from, String talkgroup, long time) {
+        Alert(String from, String talkgroup, long time, String text, AlertMessage.Level level) {
             this.from = from;
             this.talkgroup = talkgroup;
             this.time = time;
+            this.text = text;
+            this.level = level;
         }
     }
 
@@ -153,7 +155,11 @@ public class PttService extends HumlaService implements SharedPreferences.OnShar
     private Tones mTones;
     private Alarm mAlarm;
     private Alert mActiveAlert;
-    private long mLastAlertSent;
+    private long mLastAlarmSent, mLastMessageSent;
+    /** Newest first. */
+    private final java.util.LinkedList<AlertEntry> mHistory = new java.util.LinkedList<>();
+    private final java.util.LinkedHashSet<String> mSeenIds = new java.util.LinkedHashSet<>();
+    private int mUnread;
     private BluetoothPttController mBluetooth;
     private BroadcastReceiver mRestrictionsReceiver;
 
@@ -608,24 +614,62 @@ public class PttService extends HumlaService implements SharedPreferences.OnShar
 
     // ------------------------------------------------------------------ alerts
 
-    public enum AlertResult {SENT, OFFLINE, TOO_SOON, FAILED}
+    public enum AlertResult {SENT, OFFLINE, TOO_SOON, NO_TARGET, EMPTY, FAILED}
 
-    /** Sends an alert to everyone in the current talkgroup. */
+    /** The hold-to-alert button: an emergency alarm to the current talkgroup. */
     public AlertResult sendAlert() {
-        IChannel ch = sessionChannel();
-        if (ch == null) return AlertResult.OFFLINE;
+        return sendAlert(getString(R.string.alertDefEmergencyText), AlertMessage.Level.ALARM,
+                AlertButton.TARGET_CURRENT);
+    }
+
+    /**
+     * Sends a message as a Mumble channel text message.
+     *
+     * @param target {@link AlertButton#TARGET_CURRENT} (the talkgroup you're on),
+     *               {@link AlertButton#TARGET_ALL} (every channel on this server) or a channel name/path
+     */
+    public AlertResult sendAlert(String text, AlertMessage.Level level, String target) {
+        if (text == null || text.trim().isEmpty()) return AlertResult.EMPTY;
+        IChannel current = sessionChannel();
+        if (current == null) return AlertResult.OFFLINE;
+        IChannel ch = current;
+        boolean tree = false;
+        if (AlertButton.TARGET_ALL.equalsIgnoreCase(target)) {
+            try {
+                ch = getRootChannel();
+            } catch (RuntimeException e) {
+                return AlertResult.OFFLINE;
+            }
+            tree = true;
+        } else if (target != null && !target.trim().isEmpty()) {
+            try {
+                ch = findChannel(getRootChannel(), target);
+            } catch (RuntimeException e) {
+                ch = null;
+            }
+            if (ch == null) return AlertResult.NO_TARGET;
+        }
         long now = System.currentTimeMillis();
-        if (now - mLastAlertSent < ALERT_MIN_INTERVAL_MS) return AlertResult.TOO_SOON;
-        String text = "\uD83D\uDEA8 ALERT from " + TextUtils.htmlEncode(Prefs.username(this)) + " " + ALERT_MARKER;
+        if (now - mLastMessageSent < MESSAGE_MIN_INTERVAL_MS
+                || (level == AlertMessage.Level.ALARM && now - mLastAlarmSent < ALARM_MIN_INTERVAL_MS)) {
+            return AlertResult.TOO_SOON;
+        }
+        String id = AlertMessage.newId();
+        String from = Prefs.username(this);
         try {
-            sendChannelTextMessage(ch.getId(), text, false);
+            sendChannelTextMessage(ch.getId(), AlertMessage.format(level, text, from, id), tree);
         } catch (RuntimeException e) {
             Log.w(TAG, "Alert failed", e);
             return AlertResult.FAILED;
         }
-        mLastAlertSent = now;
-        mAlarm.sentConfirmation();
-        Log.i(TAG, "Alert sent to " + ch.getName());
+        mLastMessageSent = now;
+        if (level == AlertMessage.Level.ALARM) mLastAlarmSent = now;
+        rememberId(id);
+        String where = tree ? getString(R.string.alertTargetAll) : displayName(ch);
+        addHistory(new AlertEntry(level, text.trim(), from, where, now, true));
+        if (level != AlertMessage.Level.TEXT) mAlarm.sentConfirmation();
+        Log.i(TAG, "Sent " + level + " to " + where);
+        notifyChanged();
         return AlertResult.SENT;
     }
 
@@ -640,23 +684,66 @@ public class PttService extends HumlaService implements SharedPreferences.OnShar
         notifyChanged();
     }
 
-    /** Parses an incoming channel message; returns the sender's name if it is an alert. */
-    static String parseAlert(String html, String actorName) {
-        if (html == null || !html.toLowerCase(Locale.ROOT).contains(ALERT_MARKER)) return null;
-        String plain = android.text.Html.fromHtml(html, android.text.Html.FROM_HTML_MODE_LEGACY)
-                .toString().replace('\u00A0', ' ');
-        java.util.regex.Matcher m = ALERT_FROM.matcher(plain);
-        if (m.find()) return m.group(1).trim();
-        return TextUtils.isEmpty(actorName) ? "?" : actorName;
+    /** Recent messages, newest first. */
+    public List<AlertEntry> getHistory() {
+        return new ArrayList<>(mHistory);
     }
 
-    private void onAlertReceived(String from) {
+    public int getUnreadCount() {
+        return mUnread;
+    }
+
+    public void markRead() {
+        if (mUnread == 0) return;
+        mUnread = 0;
+        notifyChanged();
+    }
+
+    private void addHistory(AlertEntry e) {
+        mHistory.addFirst(e);
+        while (mHistory.size() > HISTORY_MAX) mHistory.removeLast();
+    }
+
+    /** @return false if this id was already seen (e.g. the same alert relayed twice) */
+    private boolean rememberId(String id) {
+        if (id == null) return true;
+        if (!mSeenIds.add(id)) return false;
+        while (mSeenIds.size() > 500) {
+            java.util.Iterator<String> it = mSeenIds.iterator();
+            it.next();
+            it.remove();
+        }
+        return true;
+    }
+
+    private void onMessageReceived(String html, String actorName) {
+        AlertMessage m = AlertMessage.parse(html, actorName);
+        if (!rememberId(m.id)) return;
+        if (m.text.isEmpty() && m.level == AlertMessage.Level.TEXT) return;
         Talkgroup tg = getCurrentTalkgroup();
-        mActiveAlert = new Alert(from, tg != null ? tg.name : null, System.currentTimeMillis());
-        Log.i(TAG, "Alert from " + from);
-        if (Prefs.bool(this, Prefs.ALERT_SOUND, true) || Prefs.bool(this, Prefs.ALERT_VIBRATE, true)) {
-            mAlarm.start(Math.max(1, Prefs.integer(this, Prefs.ALERT_DURATION, 5)),
-                    Prefs.bool(this, Prefs.ALERT_SOUND, true), Prefs.bool(this, Prefs.ALERT_VIBRATE, true));
+        String where = tg != null ? tg.name : null;
+        long now = System.currentTimeMillis();
+        String from = TextUtils.isEmpty(m.from) ? "?" : m.from;
+        addHistory(new AlertEntry(m.level, m.text, from, where, now, false));
+        mUnread++;
+        if (m.level == AlertMessage.Level.TEXT) {
+            notifyChanged();
+            return;
+        }
+        // An alarm always takes the banner; a notice doesn't replace an alarm still showing.
+        if (m.level == AlertMessage.Level.ALARM || mActiveAlert == null
+                || mActiveAlert.level != AlertMessage.Level.ALARM) {
+            mActiveAlert = new Alert(from, where, now, m.text, m.level);
+        }
+        Log.i(TAG, m.level + " from " + from);
+        boolean sound = Prefs.bool(this, Prefs.ALERT_SOUND, true);
+        boolean vibrate = Prefs.bool(this, Prefs.ALERT_VIBRATE, true);
+        if (m.level == AlertMessage.Level.ALARM) {
+            if (sound || vibrate) {
+                mAlarm.start(Math.max(1, Prefs.integer(this, Prefs.ALERT_DURATION, 5)), sound, vibrate);
+            }
+        } else if (!mAlarm.isRunning()) {
+            mAlarm.chime(sound, vibrate);
         }
         showAlertNotification(mActiveAlert);
         notifyChanged();
@@ -668,15 +755,20 @@ public class PttService extends HumlaService implements SharedPreferences.OnShar
                 new Intent(this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP), piFlags);
         PendingIntent dismiss = PendingIntent.getService(this, 3,
                 new Intent(this, PttService.class).setAction(ACTION_DISMISS_ALERT), piFlags);
-        String text = a.talkgroup != null ? getString(R.string.alertNotifText, a.from, a.talkgroup)
-                : a.from;
+        boolean alarm = a.level == AlertMessage.Level.ALARM;
+        String who = a.talkgroup != null ? getString(R.string.alertNotifText, a.from, a.talkgroup) : a.from;
+        String title = getString(alarm ? R.string.alertNotifTitle : R.string.noticeNotifTitle) + " · " + who;
+        String body = TextUtils.isEmpty(a.text) ? who : a.text;
         Notification n = new NotificationCompat.Builder(this, PttApp.CHANNEL_ALERTS)
                 .setSmallIcon(R.drawable.ic_alert)
-                .setColor(ContextCompat.getColor(this, R.color.tx))
-                .setContentTitle(getString(R.string.alertNotifTitle))
-                .setContentText(text)
-                .setCategory(NotificationCompat.CATEGORY_ALARM)
-                .setPriority(NotificationCompat.PRIORITY_MAX)
+                .setColor(ContextCompat.getColor(this, alarm ? R.color.tx : R.color.accent))
+                .setContentTitle(title)
+                .setContentText(body)
+                .setStyle(new NotificationCompat.BigTextStyle().bigText(body))
+                .setWhen(a.time)
+                .setShowWhen(true)
+                .setCategory(alarm ? NotificationCompat.CATEGORY_ALARM : NotificationCompat.CATEGORY_MESSAGE)
+                .setPriority(alarm ? NotificationCompat.PRIORITY_MAX : NotificationCompat.PRIORITY_HIGH)
                 .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
                 .setContentIntent(open)
                 .setDeleteIntent(dismiss)
@@ -824,8 +916,7 @@ public class PttService extends HumlaService implements SharedPreferences.OnShar
             final String body = message.getMessage();
             mMain.post(() -> {
                 if (actor == selfSession()) return;
-                String from = parseAlert(body, actorName);
-                if (from != null) onAlertReceived(from);
+                onMessageReceived(body, actorName);
             });
         }
 

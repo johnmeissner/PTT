@@ -97,6 +97,27 @@
             android:title="@string/prefAlertDuration"
             app:iconSpaceReserved="false"
             app:useSimpleSummaryProvider="true" />
+        <SwitchPreferenceCompat
+            android:defaultValue="true"
+            android:key="alerts_tab"
+            android:summary="@string/prefAlertsTabSum"
+            android:title="@string/prefAlertsTab"
+            app:iconSpaceReserved="false" />
+        <SwitchPreferenceCompat
+            android:defaultValue="true"
+            android:dependency="alerts_tab"
+            android:key="alert_free_text"
+            android:title="@string/prefAlertFreeText"
+            app:iconSpaceReserved="false" />
+        <ListPreference
+            android:defaultValue="choose"
+            android:dependency="alert_free_text"
+            android:entries="@array/freeTextLevelEntries"
+            android:entryValues="@array/freeTextLevelValues"
+            android:key="alert_free_text_level"
+            android:title="@string/prefAlertFreeTextLevel"
+            app:iconSpaceReserved="false"
+            app:useSimpleSummaryProvider="true" />
     </PreferenceCategory>
 
     <PreferenceCategory android:title="@string/catBluetooth" app:iconSpaceReserved="false">

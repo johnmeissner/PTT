@@ -71,6 +71,8 @@ import me.radiomesh.ptt.util.TrustStore;
 public class MainActivity extends AppCompatActivity implements PttService.Listener {
     private static final int REQ_PERMISSIONS = 1;
     private static final String STATE_AUTO_DONE = "auto_connect_done";
+    private static final String STATE_TAB = "tab";
+    private static final int TAB_RADIO = 0, TAB_ALERTS = 1;
 
     private PttService mService;
     private boolean mAutoConnectDone;
@@ -87,11 +89,17 @@ public class MainActivity extends AppCompatActivity implements PttService.Listen
     private View mAlertBox, mAlertButton, mAlertBanner;
     private TextView mAlertTitle, mAlertText;
     private android.animation.ValueAnimator mAlertFlash;
+    private com.google.android.material.tabs.TabLayout mTabs;
+    private View mRadioPage, mAlertsPage;
+    private AlertsPage mAlerts;
+    private int mTicks;
+    private long mShownAlertTime;
 
     private final Runnable mTicker = new Runnable() {
         @Override
         public void run() {
             renderLastTalker();
+            if (++mTicks % 30 == 0 && mAlertsPage.getVisibility() == View.VISIBLE) mAlerts.tick();
             mHandler.postDelayed(this, 1000);
         }
     };
@@ -119,6 +127,8 @@ public class MainActivity extends AppCompatActivity implements PttService.Listen
             ManagedConfig.syncSettings(context);
             invalidateOptionsMenu();
             applyWindowFlags();
+            mAlerts.reloadConfig();
+            setupTabs(currentTab());
             render();
             maybeAutoConnect();
         }
@@ -143,6 +153,39 @@ public class MainActivity extends AppCompatActivity implements PttService.Listen
         mLcdTalkerLabel = findViewById(R.id.lcdTalkerLabel);
         mLcdLast = findViewById(R.id.lcdLast);
         mPtt = findViewById(R.id.ptt);
+        mTabs = findViewById(R.id.tabs);
+        mRadioPage = findViewById(R.id.radioPage);
+        mAlertsPage = findViewById(R.id.alertsPage);
+        mAlerts = new AlertsPage(this, mAlertsPage, () -> mService);
+        mTabs.addTab(mTabs.newTab().setText(R.string.tabRadio).setIcon(R.drawable.ic_stat_ptt));
+        mTabs.addTab(mTabs.newTab().setText(R.string.tabAlerts).setIcon(R.drawable.ic_campaign));
+        mTabs.addOnTabSelectedListener(new com.google.android.material.tabs.TabLayout.OnTabSelectedListener() {
+            @Override
+            public void onTabSelected(com.google.android.material.tabs.TabLayout.Tab tab) {
+                showTab(tab.getPosition());
+            }
+
+            @Override
+            public void onTabUnselected(com.google.android.material.tabs.TabLayout.Tab tab) {
+            }
+
+            @Override
+            public void onTabReselected(com.google.android.material.tabs.TabLayout.Tab tab) {
+            }
+        });
+        setupTabs(savedInstanceState != null ? savedInstanceState.getInt(STATE_TAB, TAB_RADIO) : TAB_RADIO);
+        getOnBackPressedDispatcher().addCallback(this, new androidx.activity.OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                if (currentTab() == TAB_ALERTS) {
+                    mTabs.selectTab(mTabs.getTabAt(TAB_RADIO));
+                } else {
+                    setEnabled(false);
+                    getOnBackPressedDispatcher().onBackPressed();
+                    setEnabled(true);
+                }
+            }
+        });
 
         mAdapter = new TalkgroupAdapter(tg -> {
             if (mService != null) mService.selectTalkgroup(tg);
@@ -211,6 +254,7 @@ public class MainActivity extends AppCompatActivity implements PttService.Listen
     protected void onSaveInstanceState(@NonNull Bundle out) {
         super.onSaveInstanceState(out);
         out.putBoolean(STATE_AUTO_DONE, mAutoConnectDone);
+        out.putInt(STATE_TAB, currentTab());
     }
 
     @Override
@@ -485,6 +529,8 @@ public class MainActivity extends AppCompatActivity implements PttService.Listen
         mAlertButton.setEnabled(online);
         mAlertBox.setAlpha(online ? 1f : 0.45f);
         renderAlert(s == null ? null : s.getActiveAlert());
+        mAlerts.render(s, online);
+        renderBadge();
 
         // PTT button
         mPtt.setEnabled(online);
@@ -503,9 +549,23 @@ public class MainActivity extends AppCompatActivity implements PttService.Listen
             return;
         }
         mAlertBanner.setVisibility(View.VISIBLE);
-        mAlertTitle.setText(getString(R.string.alertFrom, a.from));
+        boolean alarm = a.level == me.radiomesh.ptt.alerts.AlertMessage.Level.ALARM;
+        mAlertTitle.setText(getString(alarm ? R.string.alertFrom : R.string.noticeFrom, a.from));
         String when = DateUtils.formatDateTime(this, a.time, DateUtils.FORMAT_SHOW_TIME);
-        mAlertText.setText(a.talkgroup != null ? getString(R.string.alertWhere, a.talkgroup, when) : when);
+        String where = a.talkgroup != null ? getString(R.string.alertWhere, a.talkgroup, when) : when;
+        mAlertText.setText(TextUtils.isEmpty(a.text) ? where : a.text + "\n" + where);
+        if (a.time != mShownAlertTime) {
+            mShownAlertTime = a.time;
+            if (alarm && Build.VERSION.SDK_INT >= 27) setTurnScreenOn(true); // wake the screen for alarms
+        }
+        if (!alarm) {
+            if (mAlertFlash != null) {
+                mAlertFlash.cancel();
+                mAlertFlash = null;
+            }
+            mAlertBanner.getBackground().mutate().setTint(ContextCompat.getColor(this, R.color.accentDark));
+            return;
+        }
         if (mAlertFlash == null) {
             int red = ContextCompat.getColor(this, R.color.tx);
             int dark = 0xFF6E1010;
@@ -516,6 +576,53 @@ public class MainActivity extends AppCompatActivity implements PttService.Listen
             mAlertFlash.addUpdateListener(an -> mAlertBanner.getBackground().mutate()
                     .setTint((int) an.getAnimatedValue()));
             mAlertFlash.start();
+        }
+    }
+
+    // ------------------------------------------------------------------ tabs
+
+    private int currentTab() {
+        return mAlertsPage.getVisibility() == View.VISIBLE ? TAB_ALERTS : TAB_RADIO;
+    }
+
+    /** Shows the tab bar only if the Alerts tab is enabled (MDM alerts_tab). */
+    private void setupTabs(int tab) {
+        boolean alertsTab = Prefs.bool(this, Prefs.ALERTS_TAB, true);
+        mTabs.setVisibility(alertsTab ? View.VISIBLE : View.GONE);
+        if (!alertsTab) tab = TAB_RADIO;
+        com.google.android.material.tabs.TabLayout.Tab t = mTabs.getTabAt(tab);
+        if (t != null && !t.isSelected()) mTabs.selectTab(t);
+        showTab(tab);
+    }
+
+    private void showTab(int tab) {
+        mRadioPage.setVisibility(tab == TAB_RADIO ? View.VISIBLE : View.GONE);
+        mAlertsPage.setVisibility(tab == TAB_ALERTS ? View.VISIBLE : View.GONE);
+        if (tab == TAB_ALERTS) {
+            if (mService != null) mService.markRead();
+        } else {
+            android.view.inputmethod.InputMethodManager imm =
+                    (android.view.inputmethod.InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
+            if (imm != null) imm.hideSoftInputFromWindow(mAlertsPage.getWindowToken(), 0);
+        }
+        renderBadge();
+    }
+
+    private void renderBadge() {
+        com.google.android.material.tabs.TabLayout.Tab t = mTabs.getTabAt(TAB_ALERTS);
+        if (t == null) return;
+        int unread = mService != null ? mService.getUnreadCount() : 0;
+        if (currentTab() == TAB_ALERTS && unread > 0 && mService != null) {
+            mService.markRead(); // seen while open
+            unread = 0;
+        }
+        if (unread > 0) {
+            com.google.android.material.badge.BadgeDrawable b = t.getOrCreateBadge();
+            b.setNumber(unread);
+            b.setBackgroundColor(ContextCompat.getColor(this, R.color.tx));
+            b.setVisible(true);
+        } else if (t.getBadge() != null) {
+            t.getBadge().setVisible(false);
         }
     }
 

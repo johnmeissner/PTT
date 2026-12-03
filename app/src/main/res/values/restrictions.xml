@@ -74,4 +74,25 @@
     <string name="r_alert_vibrate_title">Vibrate for incoming alerts</string>
     <string name="r_alert_duration_title">Alarm length (seconds)</string>
     <string name="r_alert_duration_desc">1 to 120.</string>
+    <string name="r_alert_buttons_title">Alert message buttons</string>
+    <string name="r_alert_buttons_desc">Preset buttons on the Alerts tab. If set (even empty), replaces the built-in buttons.</string>
+    <string name="r_alert_button_title">Button</string>
+    <string name="ra_label_title">Label</string>
+    <string name="ra_label_desc">Text on the button. Defaults to the message.</string>
+    <string name="ra_text_title">Message</string>
+    <string name="ra_text_desc">Text sent to the other phones.</string>
+    <string name="ra_level_title">Type</string>
+    <string-array name="ra_level_entries"><item>Alarm (siren until dismissed)</item><item>Notice (one chime)</item><item>Text (silent)</item></string-array>
+    <string-array name="ra_level_values" translatable="false"><item>alarm</item><item>notice</item><item>text</item></string-array>
+    <string name="ra_target_title">Send to</string>
+    <string name="ra_target_desc">Empty = the talkgroup the user is on; \"all\" = every channel on the server; or a channel name.</string>
+    <string name="ra_confirm_title">Ask before sending</string>
+    <string name="ra_confirm_desc">Default: on for alarms, off otherwise.</string>
+    <string name="r_alerts_tab_title">Alerts tab</string>
+    <string name="r_alerts_tab_desc">Show the Alerts tab (preset and custom messages, history).</string>
+    <string name="r_alert_free_text_title">Allow custom messages</string>
+    <string name="r_alert_free_text_desc">Free-text box on the Alerts tab.</string>
+    <string name="r_alert_free_text_level_title">Custom message type</string>
+    <string-array name="r_alert_free_text_level_entries"><item>User chooses</item><item>Always alarm</item><item>Always notice</item><item>Always plain text</item></string-array>
+    <string-array name="r_alert_free_text_level_values" translatable="false"><item>choose</item><item>alarm</item><item>notice</item><item>text</item></string-array>
 </resources>

@@ -159,6 +159,44 @@
     <string name="blePttLearnRetry">Retry</string>
     <string name="blePttLearnSaved">PTT button saved</string>
 
+    <!-- Alerts tab -->
+    <string name="tabRadio">Radio</string>
+    <string name="tabAlerts">Alerts</string>
+    <string name="alertsSendsTo">Sends to</string>
+    <string name="alertsQuick">Quick messages</string>
+    <string name="alertsNoButtons">No preset messages are configured.</string>
+    <string name="alertsCustom">Custom message</string>
+    <string name="alertsTypeHint">Type a message</string>
+    <string name="alertsTypeFirst">Type a message first</string>
+    <string name="alertsSend">Send</string>
+    <string name="alertsRecent">Recent</string>
+    <string name="alertsNoHistory">No messages yet.</string>
+    <string name="levelAlarm">Alarm</string>
+    <string name="levelNotice">Notice</string>
+    <string name="levelText">Text</string>
+    <string name="alertConfirmAlarm">Sound the alarm on every phone in %1$s?</string>
+    <string name="alertConfirmSend">Send to %1$s?</string>
+    <string name="messageSent">Sent to %1$s</string>
+    <string name="alertNoTarget">Channel \"%1$s\" isn\'t on this server</string>
+    <string name="alertTargetAll">all channels</string>
+    <string name="alertToTarget">→ %1$s</string>
+    <string name="historyYouTo">You → %1$s</string>
+    <string name="alertNoText">(alert)</string>
+    <string name="noticeFrom">NOTICE from %1$s</string>
+    <string name="noticeNotifTitle">Notice</string>
+    <string name="alertDefEmergency">Emergency</string>
+    <string name="alertDefEmergencyText">Emergency — need immediate assistance</string>
+    <string name="alertDefBackup">Need backup</string>
+    <string name="alertDefBackupText">Requesting backup at my location</string>
+    <string name="alertDefReturn">Return to base</string>
+    <string name="alertDefReturnText">All units return to base</string>
+    <string name="alertDefClear">All clear</string>
+    <string name="alertDefClearText">All clear — situation resolved</string>
+    <string name="prefAlertsTab">Alerts tab</string>
+    <string name="prefAlertsTabSum">Preset and custom messages that alert other phones</string>
+    <string name="prefAlertFreeText">Allow custom messages</string>
+    <string name="prefAlertFreeTextLevel">Custom message type</string>
+
     <string-array name="txTimeoutEntries">
         <item>Off</item>
         <item>30 seconds</item>
@@ -216,5 +254,17 @@
         <item>2</item>
         <item>4</item>
         <item>6</item>
+    </string-array>
+    <string-array name="freeTextLevelEntries">
+        <item>User chooses</item>
+        <item>Always alarm</item>
+        <item>Always notice</item>
+        <item>Always plain text</item>
+    </string-array>
+    <string-array name="freeTextLevelValues" translatable="false">
+        <item>choose</item>
+        <item>alarm</item>
+        <item>notice</item>
+        <item>text</item>
     </string-array>
 </resources>

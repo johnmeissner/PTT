@@ -18,7 +18,9 @@ final class Insets {
         ViewCompat.setOnApplyWindowInsetsListener(root, (v, insets) -> {
             androidx.core.graphics.Insets b = insets.getInsets(WindowInsetsCompat.Type.systemBars()
                     | WindowInsetsCompat.Type.displayCutout());
-            v.setPadding(b.left, b.top, b.right, b.bottom);
+            // Keep text fields above the keyboard (Alerts tab).
+            int ime = insets.getInsets(WindowInsetsCompat.Type.ime()).bottom;
+            v.setPadding(b.left, b.top, b.right, Math.max(b.bottom, ime));
             return WindowInsetsCompat.CONSUMED;
         });
     }

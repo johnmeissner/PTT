@@ -4,7 +4,8 @@
   mumble_bot.py setup              -> as SuperUser, create channels Local, Radio, Trunk
   mumble_bot.py talk <channel> <s> -> as "Dispatch", join <channel>, send <s> seconds of tone
   mumble_bot.py listen <channel> <s> -> as "Monitor", join <channel>, report who it heard + texts
-  mumble_bot.py alert <channel>    -> as "Dispatch", send an alert message to <channel>
+  mumble_bot.py alert <channel>    -> as "Dispatch", send a 1.0.16-style alert to <channel>
+  mumble_bot.py say <channel> <alarm|notice|text> <message> -> as "Dispatch", send in the app's format
 """
 import math
 import os
@@ -97,6 +98,28 @@ def talk(channel, seconds):
     m.stop()
 
 
+def say(channel, level, text):
+    """Same wire format as AlertMessage.format() in the app."""
+    import html as _html
+    import secrets
+    marker = "<!--rmptt:%s:v1;from=Dispatch;id=%s-->" % (level, secrets.token_hex(4))
+    esc = _html.escape(text)
+    if level == "alarm":
+        body = marker + '<b><span style="color:#e53935">\U0001F6A8 ALERT:</span> ' + esc + "</b>"
+    elif level == "notice":
+        body = marker + '<b><span style="color:#ff8f00">\U0001F4E2 NOTICE:</span></b> ' + esc
+    else:
+        body = marker + esc
+    m = connect("Dispatch")
+    ch = m.channels.find_by_name(channel)
+    ch.move_in()
+    time.sleep(1.0)
+    ch.send_text_message(body)
+    time.sleep(1.0)
+    print("said", level, repr(text), "in", channel)
+    m.stop()
+
+
 def alert(channel):
     m = connect("Dispatch")
     ch = m.channels.find_by_name(channel)
@@ -113,6 +136,8 @@ if __name__ == "__main__":
         setup()
     elif sys.argv[1] == "alert":
         alert(sys.argv[2])
+    elif sys.argv[1] == "say":
+        say(sys.argv[2], sys.argv[3], sys.argv[4])
     elif sys.argv[1] == "listen":
         listen(sys.argv[2], float(sys.argv[3]))
     else:

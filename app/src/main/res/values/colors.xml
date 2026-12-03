@@ -16,4 +16,5 @@
     <color name="wait">#F2B705</color>
     <color name="offline">#5A616B</color>
     <color name="launcherBg">#1B1E23</color>
+    <color name="alertText">#FF8A80</color>
 </resources>

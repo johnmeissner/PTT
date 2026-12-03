@@ -44,7 +44,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:ellipsize="end"
-            android:singleLine="true"
+            android:maxLines="4"
             android:textColor="#F5D5D5"
             android:textSize="14sp" />
     </LinearLayout>

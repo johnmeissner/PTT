@@ -50,6 +50,11 @@ public final class Prefs {
     public static final String ALERT_SOUND = "alert_sound";
     public static final String ALERT_VIBRATE = "alert_vibrate";
     public static final String ALERT_DURATION = "alert_duration";
+    /** Show the Alerts tab (preset and custom messages, message history). */
+    public static final String ALERTS_TAB = "alerts_tab";
+    public static final String ALERT_FREE_TEXT = "alert_free_text";
+    /** Level for custom messages: choose (user picks), alarm, notice or text. */
+    public static final String ALERT_FREE_TEXT_LEVEL = "alert_free_text_level";
     // Audio
     public static final String HALF_DUPLEX = "half_duplex";
     public static final String INPUT_BITRATE = "input_bitrate";
