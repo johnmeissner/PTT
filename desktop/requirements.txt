@@ -1,0 +1,10 @@
+# Radiomesh PTT for Windows (Python 3.12)
+PySide6-Essentials==6.8.1
+pymumble==1.6.1
+protobuf==3.12.2   # exact pin required by pymumble 1.6.1 (runs in pure-Python mode)
+opuslib==3.0.1
+numpy>=1.26,<3
+sounddevice>=0.5
+cryptography>=42
+pynput>=1.7.7
+bleak>=0.22

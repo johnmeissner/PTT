@@ -5,7 +5,7 @@ set -u
 PKG=me.radiomesh.ptt.mdm
 OUT=smoke-out
 mkdir -p "$OUT"
-APK=$(find apk -name '*.apk' | head -1)
+APK=$(find apk -name '*-mdm-*.apk' | head -1)
 echo "APK: $APK"
 adb install -r -g "$APK" || exit 1
 FAILS=0

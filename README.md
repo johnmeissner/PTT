@@ -1,7 +1,17 @@
 # Radiomesh PTT
 
-A push-to-talk radio app for [Mumble](https://www.mumble.info/) servers, built
-for MDM-managed Android phones. App ID **`me.radiomesh.ptt.mdm`**.
+A push-to-talk radio app for [Mumble](https://www.mumble.info/) servers, for
+MDM-managed Android phones and Windows PCs:
+
+| | |
+|---|---|
+| **PTT (Managed)** | Android, app ID `me.radiomesh.ptt.mdm` |
+| **PTT (User)** | Android, app ID `me.radiomesh.ptt.user` |
+| **Radiomesh PTT for Windows** | installer or portable zip ([desktop/](desktop/)) |
+
+The two Android apps are identical and install side by side, each with its own
+MDM managed configuration (like the Radio app's User/Managed editions). The
+Windows app has the same radio screen, alerts and policy keys.
 
 - **Talkgroups**: once connected, the server's channels are listed as
   talkgroups (or just the ones the MDM policy names). Tap one to switch.
@@ -23,10 +33,11 @@ for MDM-managed Android phones. App ID **`me.radiomesh.ptt.mdm`**.
 
 ## Releases
 
-Every push to `main` is built by GitHub Actions, signed with the repository's
-release key, and published on the [Releases](../../releases) page as
-`radiomesh-ptt-<version>.apk` with a changelog of the commits since the
-previous release. Versions are `<VERSION file>.<build number>`, so each
+Every push to `main` is built by GitHub Actions and published on the
+[Releases](../../releases) page with a changelog of the commits since the
+previous release: `radiomesh-ptt-mdm-<version>.apk`,
+`radiomesh-ptt-user-<version>.apk` (signed with the repository's release key),
+`RadiomeshPTT-Setup-<version>.exe` and `RadiomeshPTT-<version>-portable.zip`. Versions are `<VERSION file>.<build number>`, so each
 release installs as an update over the last.
 
 ## Building

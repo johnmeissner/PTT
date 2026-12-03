@@ -34,7 +34,6 @@ android {
     }
 
     defaultConfig {
-        applicationId 'me.radiomesh.ptt.mdm'
         minSdkVersion 26
         targetSdk 36
         versionCode verMajor * 1000000 + verMinor * 10000 + buildNumber
@@ -57,6 +56,20 @@ android {
             }
         }
         buildTypes.release.signingConfig = signingConfigs.release
+    }
+
+    // Two apps from one code base, installable side by side, each with its own MDM managed
+    // configuration (like the Radio app's User/Managed editions).
+    flavorDimensions = ['edition']
+    productFlavors {
+        mdm {
+            dimension 'edition'
+            applicationId 'me.radiomesh.ptt.mdm'    // "PTT (Managed)"
+        }
+        user {
+            dimension 'edition'
+            applicationId 'me.radiomesh.ptt.user'   // "PTT (User)"
+        }
     }
 
     buildTypes {

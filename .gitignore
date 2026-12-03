@@ -6,3 +6,9 @@ local.properties
 *.class
 *.jks
 *.keystore
+desktop/build/
+desktop/dist/
+desktop/out/
+desktop/radiomesh_ptt/_version.py
+__pycache__/
+*.pyc

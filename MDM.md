@@ -1,6 +1,19 @@
-# Managed configuration (MDM / Android Enterprise)
+# Managed configuration (MDM / Android Enterprise, Windows policy)
 
-Radiomesh PTT (`me.radiomesh.ptt.mdm`) is configured through Android
+Radiomesh PTT comes as two Android apps that install side by side, each with
+its own managed configuration, and a Windows app:
+
+| App | ID / install | Name |
+|---|---|---|
+| Android | `me.radiomesh.ptt.mdm` | PTT (Managed) |
+| Android | `me.radiomesh.ptt.user` | PTT (User) |
+| Windows | `RadiomeshPTT-Setup-<version>.exe` or portable zip | Radiomesh PTT |
+
+Both Android apps are identical; assign each its own policy (for example the
+Managed one locked down, the User one open). The Windows app reads the same
+keys from a policy file or the registry (see *Windows* at the end).
+
+The Android apps are configured through Android
 [managed configurations](https://developer.android.com/work/managed-configurations).
 The schema is published by the app (`res/xml/app_restrictions.xml`), so consoles
 such as Google AMAPI, Intune, Workspace ONE or Headwind MDM render a form for it.
@@ -188,3 +201,50 @@ Bluetooth settings (with *Phone calls*) so its speaker and mic are used.
 Install Google's [Test DPC](https://github.com/googlesamples/android-testdpc),
 make it device or profile owner, then *Manage app restrictions* →
 `me.radiomesh.ptt.mdm`.
+
+
+## Windows
+
+The Windows app takes the same keys (servers, alert buttons and settings) from
+
+* `%ProgramData%\Radiomesh PTT\policy.json` — a JSON document like the example
+  above (deploy with Intune, GPO or SCCM; users can't write to it), and/or
+* the registry key `HKLM\SOFTWARE\Policies\Radiomesh\PTT`: one value per key
+  (`REG_SZ` or `REG_DWORD`; lists such as `managed_servers` as JSON text), or a
+  `REG_SZ` value named `Policy` holding the whole JSON document. Registry values
+  win over the file.
+
+The policy is re-read every 30 seconds; changes to the connected server
+reconnect, a removed server disconnects. Locked settings are greyed out.
+
+Windows-only settings (policy keys too):
+
+| Key | Type | Default | Meaning |
+|---|---|---|---|
+| `ptt_hotkey` | string | – | Global hold-to-talk key, also in the background: `f8`…`f24`, `pause`, `scroll_lock`, `insert`, `ctrl_r`, `alt_r`, `shift_r`, `caps_lock`, `menu`, a single character, or `mouse_x1` / `mouse_x2` (mouse side buttons). |
+| `space_ptt` | bool | `true` | Hold Space in the window to talk. |
+| `start_on_boot` | bool | `false` | Start (minimised to the tray) when the user signs in. |
+| `minimize_to_tray` | bool | `true` | Closing the window keeps the radio connected. |
+| `input_device`, `output_device` | string | system default | Audio device names. |
+| `output_volume` | integer | `100` | Speaker volume %, 0–200. |
+
+`ble_ptt_enabled` / `ble_ptt_device_name` work as on Android (BS-22, Inrico,
+PTT-Z01 over Bluetooth LE). The mic's speaker and microphone are used through
+Windows' own Bluetooth audio: pair it and pick it as the audio devices.
+
+Silent install for all users: `RadiomeshPTT-Setup-<version>.exe /VERYSILENT /ALLUSERS`
+(add `/TASKS="startup"` to start it at sign-in). Example `policy.json`:
+
+```json
+{
+  "managed_servers": [
+    { "key": "radiomesh", "name": "Radiomesh", "host": "mumble.radiomesh.me", "password": "s3cret",
+      "talkgroups": "Local;Radio;Trunk;All Call;Crivitz;De Pere", "default_channel": "Local",
+      "auto_connect": true }
+  ],
+  "allow_user_servers": false,
+  "defaultUsername": "Dispatch",
+  "ptt_hotkey": "f8",
+  "start_on_boot": true
+}
+```
