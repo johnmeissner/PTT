@@ -6,10 +6,13 @@ Works without audio devices too (e.g. on a CI runner): it then just doesn't play
 from __future__ import annotations
 
 import collections
+import logging
 import threading
 import time
 
 import numpy as np
+
+log = logging.getLogger(__name__)
 
 RATE = 48000
 FRAME = 960  # 20 ms
@@ -154,8 +157,11 @@ class AudioEngine:
             time.sleep(max(0.0, nxt - time.monotonic()))
 
     def _in_cb(self, indata, frames, time_info, status):
-        if self.transmitting:
-            self._deliver(indata[:, 0])
+        try:
+            if self.transmitting:
+                self._deliver(indata[:, 0])
+        except Exception:  # never let an error escape into PortAudio's thread
+            log.exception("microphone callback")
 
     def _deliver(self, frame):
         cb = self.on_mic_frame
@@ -191,6 +197,13 @@ class AudioEngine:
         return time.monotonic() < self._siren_until
 
     def _out_cb(self, outdata, frames, time_info, status):
+        try:
+            outdata[:, 0] = self._mix(frames)
+        except Exception:  # never let an error escape into PortAudio's thread
+            log.exception("speaker callback")
+            outdata.fill(0)
+
+    def _mix(self, frames):
         mix = np.zeros(frames, dtype=np.float32)
         with self._lock:
             for s, q in list(self._voices.items()):
@@ -205,17 +218,21 @@ class AudioEngine:
                 else:
                     self._prebuffered.discard(s)
             mix *= self.output_gain
-            for e in list(self._effects):
+            # Rebuild the list rather than list.remove(): that compares entries with ==, which
+            # for two overlapping tones of different lengths compares numpy arrays and raises.
+            playing = []
+            for e in self._effects:
                 arr, pos = e
                 chunk = arr[pos:pos + frames]
                 mix[:len(chunk)] += chunk
                 e[1] = pos + frames
-                if e[1] >= len(arr):
-                    self._effects.remove(e)
+                if e[1] < len(arr):
+                    playing.append(e)
+            self._effects = playing
             if time.monotonic() < self._siren_until:
                 # two-tone siren, 0.5 s per tone
                 n = np.arange(self._siren_phase, self._siren_phase + frames)
                 f = np.where((n // (RATE // 2)) % 2 == 0, 960.0, 770.0)
                 mix += (0.45 * np.sign(np.sin(2 * np.pi * f * n / RATE)) * 0.6).astype(np.float32)
                 self._siren_phase += frames
-        outdata[:, 0] = np.clip(mix, -1.0, 1.0)
+        return np.clip(mix, -1.0, 1.0)

@@ -5,6 +5,13 @@ notable changes by version line.
 
 ## Next build
 
+- Fixed (Windows): pressing PTT in quick succession could pop up a
+  "Python-CFFI error … operands could not be broadcast" box and kill the
+  audio, when two radio tones overlapped. Errors in the audio callbacks are now
+  also contained (silence for one block instead of a crash).
+
+## 1.0.27 – 1.0.28
+
 - **Editable quick messages** when MDM/policy doesn't set `alert_buttons`:
   Alerts tab → **Edit** to add, change, reorder, delete or reset them
   (long-press a button on Android, right-click on Windows). Each button has a

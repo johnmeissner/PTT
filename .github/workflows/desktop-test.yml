@@ -44,6 +44,9 @@ jobs:
         run: for i in $(seq 1 20); do python .github/scripts/mumble_bot.py setup && break; sleep 3; done
       - name: Policy test
         run: python desktop/tests/test_policy.py
+
+      - name: Audio mixer tests
+        run: python desktop/tests/test_audio.py
       - name: End-to-end test
         env:
           MUMBLE_PORT: '64738'
