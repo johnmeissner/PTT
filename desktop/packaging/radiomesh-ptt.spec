@@ -15,6 +15,7 @@ for pkg in ("bleak", "pymumble_py3", "sounddevice", "_sounddevice_data"):
     except Exception:
         pass
 hiddenimports += collect_submodules("winrt") + collect_submodules("pynput") + ["google.protobuf"]
+hiddenimports += collect_submodules("numpy._core") + collect_submodules("numpy.core")
 binaries += [(os.path.join(ROOT, "build", "opus.dll"), ".")]
 
 a = Analysis([os.path.join(ROOT, "packaging", "launcher.py")], pathex=[ROOT], binaries=binaries, datas=datas,

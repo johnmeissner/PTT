@@ -3,7 +3,7 @@ PySide6-Essentials==6.8.1
 pymumble==1.6.1
 protobuf==3.12.2   # exact pin required by pymumble 1.6.1 (runs in pure-Python mode)
 opuslib==3.0.1
-numpy>=1.26,<3
+numpy==2.2.6       # pinned: newer numpy needs newer PyInstaller hooks
 sounddevice>=0.5
 cryptography>=42
 pynput>=1.7.7
