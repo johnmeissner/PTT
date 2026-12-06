@@ -73,5 +73,30 @@
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
             </intent-filter>
         </receiver>
+
+        <!-- Samsung XCover key: lists the app under Settings > Advanced features > XCover key -->
+        <meta-data
+            android:name="com.samsung.android.knox.intent.action.HARD_KEY_PRESS"
+            android:value="true" />
+        <receiver
+            android:name=".HardKeyReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.samsung.android.knox.intent.action.HARD_KEY_REPORT" />
+            </intent-filter>
+        </receiver>
+        <!-- Knox Service Plugin key mapping (custom intents); only senders with Samsung's
+             custom-setting permission can trigger it. -->
+        <receiver
+            android:name=".HardKeyReceiver$Managed"
+            android:exported="true"
+            android:permission="com.samsung.android.knox.permission.KNOX_CUSTOM_SETTING">
+            <intent-filter>
+                <action android:name="me.radiomesh.ptt.action.PTT_PRESS" />
+                <action android:name="me.radiomesh.ptt.action.PTT_RELEASE" />
+                <action android:name="com.samsung.android.knox.intent.action.PTT_PRESS" />
+                <action android:name="com.samsung.android.knox.intent.action.PTT_RELEASE" />
+            </intent-filter>
+        </receiver>
     </application>
 </manifest>

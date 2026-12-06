@@ -105,7 +105,7 @@ public final class ManagedConfig {
         bool(Prefs.FORCE_TCP);
         integer(Prefs.KEEPALIVE_SCREEN_OFF, 0, 120, true);
         bool(Prefs.PTT_TOGGLE);
-        integer(Prefs.TALK_KEY, -1, 1000, false);
+        integer(Prefs.TALK_KEY, -1, 65535, false); // vendor keys go past 1000 (XCover PTT = 1015)
         bool(Prefs.TX_TONES);
         bool(Prefs.RX_TONES);
         bool(Prefs.VIBRATE);

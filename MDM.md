@@ -68,7 +68,7 @@ Only keys present in the policy are applied. With `lock_managed_settings`
 | `keepalive_screen_off` | integer | `15` | While the screen is off, ping the server over TCP only, every this many seconds (instead of TCP + UDP every 5 s), so the phone's radio can rest between pings. Voice is carried over TCP until the user next talks. `0` = always 5 s TCP + UDP. Keep it under half the Mumble server's `timeout` (default 30 s); for 30 s or 60 s, raise the server timeout to 60 / 120. |
 | `forceTcp` | bool | `false` | Voice over TCP instead of UDP. |
 | `togglePtt` | bool | `false` | Press to start, press again to stop. |
-| `talkKey` | integer | `-1` | Hardware PTT [keycode](https://developer.android.com/reference/android/view/KeyEvent), `-1` = none. |
+| `talkKey` | integer | `-1` | Hardware PTT [keycode](https://developer.android.com/reference/android/view/KeyEvent) (vendor keys allowed, e.g. Samsung XCover key `1015`), `-1` = none. Key events only reach the app while it's on screen; see *Samsung XCover key* below for background use. |
 | `tx_tones` | bool | `true` | Talk-permit / end-of-transmission tones. |
 | `rx_tones` | bool | `true` | Tones when someone starts and finishes talking. |
 | `ptt_vibrate` | bool | `true` | Haptic feedback on the on-screen PTT button. |
@@ -251,3 +251,18 @@ Silent install for all users: `RadiomeshPTT-Setup-<version>.exe /VERYSILENT /ALL
   "start_on_boot": true
 }
 ```
+
+## Samsung XCover key
+
+The XCover (side PTT) key reports key code **1015**. Setting `talkKey` to 1015
+makes it work while the app is on screen. To use it with the screen off or the
+app in the background, map the key to the app:
+
+- **On the phone:** Settings → Advanced features → XCover key → turn on
+  *Control XCover key with app* and pick **PTT (Managed)** / **PTT (User)**.
+  The app then receives Samsung's `HARD_KEY_REPORT` broadcast for the key
+  (1015 always means PTT; the Top key, 1079, only if it is the `talkKey`).
+- **With Knox Service Plugin (managed key mapping):** set the package name to
+  `me.radiomesh.ptt.mdm`, *Use Samsung Intent* = true, or custom intents
+  `me.radiomesh.ptt.action.PTT_PRESS` / `me.radiomesh.ptt.action.PTT_RELEASE`.
+

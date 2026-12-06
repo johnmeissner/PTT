@@ -209,6 +209,25 @@ c=$(center wake ptt)
 wait $LISTEN
 grep -q "Unit 7" "$OUT/listen-wake.txt" && pass "TX after screen-off period (mic reopened)" || fail "monitor heard nothing after wake"
 
+# ---- Samsung XCover key (key code 1015), sent the way Samsung's framework sends it ----
+xcover() { adb shell am broadcast -n $PKG/me.radiomesh.ptt.HardKeyReceiver \
+  -a com.samsung.android.knox.intent.action.HARD_KEY_REPORT \
+  --ei com.samsung.android.knox.intent.extra.KEY_CODE ${2:-1015} \
+  --ei com.samsung.android.knox.intent.extra.KEY_REPORT_TYPE $1 >/dev/null; }
+xcover 1; sleep 2; dump xc-down; xcover 2; sleep 1.5; dump xc-up
+[ "$(idtext xc-down lcdState)" = "TX" ] && pass "XCover key press transmits" || fail "XCover key press: state '$(idtext xc-down lcdState)'"
+[ "$(idtext xc-up lcdState)" != "TX" ] && pass "XCover key release stops TX" || fail "still TX after XCover key release"
+xcover 1 1079; sleep 1.5; dump xc-top; xcover 2 1079
+[ "$(idtext xc-top lcdState)" != "TX" ] && pass "Top key (1079) ignored unless it's the talk key" || fail "Top key transmitted"
+# With the screen off (the point of the broadcast): a monitor bot must hear us
+adb shell input keyevent KEYCODE_SLEEP; sleep 3
+python3 .github/scripts/mumble_bot.py listen Local 8 > "$OUT/listen-xcover.txt" 2>&1 &
+LISTEN=$!
+sleep 3; xcover 1; sleep 2.5; xcover 2
+wait $LISTEN
+grep -q "Unit 7" "$OUT/listen-xcover.txt" && pass "XCover key transmits with the screen off" || fail "XCover key with screen off: monitor heard nothing"
+adb shell input keyevent KEYCODE_WAKEUP; sleep 1; adb shell wm dismiss-keyguard; sleep 2
+
 # Same over TCP only (rules out UDP being dropped by the emulator/Docker NAT in CI).
 adb shell am force-stop $PKG; sleep 1
 adb pull $DIR/${PKG}_preferences.xml "$OUT/prefs-now.xml" >/dev/null

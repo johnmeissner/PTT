@@ -681,9 +681,9 @@ public class MainActivity extends AppCompatActivity implements PttService.Listen
         int key = Prefs.integer(this, Prefs.TALK_KEY, -1);
         if (key > 0 && event.getKeyCode() == key && mService != null) {
             if (event.getAction() == KeyEvent.ACTION_DOWN && event.getRepeatCount() == 0) {
-                mService.pttDown();
+                mService.hardKey(true);
             } else if (event.getAction() == KeyEvent.ACTION_UP) {
-                mService.pttUp();
+                mService.hardKey(false);
             }
             return true;
         }

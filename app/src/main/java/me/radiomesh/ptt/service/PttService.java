@@ -339,6 +339,7 @@ public class PttService extends HumlaService implements SharedPreferences.OnShar
     @Override
     public void onCreate() {
         super.onCreate();
+        sRunning = this;
         registerObserver(mObserver);
         Prefs.get(this).registerOnSharedPreferenceChangeListener(this);
         mTones = new Tones(this);
@@ -384,6 +385,7 @@ public class PttService extends HumlaService implements SharedPreferences.OnShar
 
     @Override
     public void onDestroy() {
+        if (sRunning == this) sRunning = null;
         try {
             unregisterReceiver(mRestrictionsReceiver);
         } catch (IllegalArgumentException ignored) {
@@ -813,6 +815,30 @@ public class PttService extends HumlaService implements SharedPreferences.OnShar
         } catch (SecurityException ignored) {
             // notifications not allowed; the in-app banner and alarm still work
         }
+    }
+
+    private static volatile PttService sRunning;
+
+    /** The running service, for broadcast receivers (hardware PTT keys); null when not running. */
+    public static PttService running() {
+        return sRunning;
+    }
+
+    private boolean mHardKeyDown;
+    private long mHardKeyAt;
+
+    /**
+     * A hardware PTT key (talk key in the app, or Samsung's XCover-key broadcast). The same press
+     * can arrive both ways when the app is on screen; repeats within 400 ms count once, so toggle
+     * mode doesn't switch straight back.
+     */
+    public void hardKey(boolean down) {
+        long now = android.os.SystemClock.uptimeMillis();
+        if (down == mHardKeyDown && now - mHardKeyAt < 400) return;
+        mHardKeyDown = down;
+        mHardKeyAt = now;
+        if (down) pttDown();
+        else pttUp();
     }
 
     /** PTT pressed (screen button, hardware key, Bluetooth mic). */

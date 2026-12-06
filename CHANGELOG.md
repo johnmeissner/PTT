@@ -5,6 +5,14 @@ notable changes by version line.
 
 ## Next build
 
+- Fixed (Android): a talk key above 1000, such as the Samsung XCover key
+  (1015), was reset to 1000 every time the app synced its settings.
+- **Samsung XCover key works in the background:** map it under Settings →
+  Advanced features → XCover key → *Control with app*, or with Knox Service
+  Plugin. Works with the screen off. See MDM.md.
+
+## 1.0.29 – 1.0.30
+
 - **Battery (Android):**
   - The microphone is now closed between transmissions. Before, it stayed open
     the whole time the app was connected, keeping the audio hardware awake
