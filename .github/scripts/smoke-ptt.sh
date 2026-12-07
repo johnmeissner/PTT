@@ -244,7 +244,7 @@ grep -q "Emergency" "$OUT/listen-emergency.txt" && pass "emergency alarm text" |
 adb shell input keyevent KEYCODE_WAKEUP; sleep 1; adb shell wm dismiss-keyguard; sleep 2
 
 # Same over TCP only (rules out UDP being dropped by the emulator/Docker NAT in CI).
-adb logcat -c; adb shell am force-stop $PKG; sleep 1
+adb logcat -d > "$OUT/logcat-pretcp.txt"; adb logcat -c; adb shell am force-stop $PKG; sleep 1
 adb pull $DIR/${PKG}_preferences.xml "$OUT/prefs-now.xml" >/dev/null
 # Also "Use Bluetooth headset audio" with no headset connected: must still use the loudspeaker
 sed -i 's#</map>#    <boolean name="forceTcp" value="true" />\n    <boolean name="bt_auto_sco" value="true" />\n</map>#' "$OUT/prefs-now.xml"
