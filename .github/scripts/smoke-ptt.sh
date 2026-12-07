@@ -224,7 +224,7 @@ wait $LISTEN
 grep -q "Unit 7" "$OUT/listen-wake.txt" && pass "TX after screen-off period (mic reopened)" || fail "monitor heard nothing after wake"
 
 # ---- Samsung XCover key (key code 1015), sent the way Samsung's framework sends it ----
-xcover() { adb shell am broadcast -n $PKG/me.radiomesh.ptt.HardKeyReceiver \
+xcover() { adb shell am broadcast --receiver-foreground -n $PKG/me.radiomesh.ptt.HardKeyReceiver \
   -a com.samsung.android.knox.intent.action.HARD_KEY_REPORT \
   --ei com.samsung.android.knox.intent.extra.KEY_CODE ${2:-1015} \
   --ei com.samsung.android.knox.intent.extra.KEY_REPORT_TYPE $1 >/dev/null; }
