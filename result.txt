@@ -1,0 +1,49 @@
+PASS: connected (Online)
+PASS: talkgroup Local listed
+PASS: talkgroup Radio listed
+PASS: talkgroup Trunk listed
+PASS: joined Local
+PASS: PTT transmits (TX shown)
+PASS: PTT release stops TX
+PASS: server received our transmission
+PASS: alert sent to the talkgroup
+PASS: incoming alert banner shows Dispatch
+PASS: alert dismissed
+PASS: switched to CI Mumble 14
+PASS: joined Local on second server
+PASS: switched to CI Mumble
+PASS: back on first server, rejoined Local
+PASS: [udp] bot-to-bot audio works
+PASS: [udp] current talker shows Dispatch
+PASS: [udp] last talker shows Dispatch
+PASS: screen off: low-power keepalive
+PASS: screen off: incoming voice received
+PASS: screen off: stayed connected 45 s on 15 s TCP pings
+PASS: screen on: normal keepalive
+PASS: online after screen-off period
+PASS: TX after screen-off period (mic reopened)
+PASS: XCover key press transmits
+PASS: XCover key release stops TX
+PASS: Top key (1079) doesn't transmit
+PASS: XCover key transmits with the screen off
+PASS: Top key held: one emergency alarm sent
+PASS: emergency alarm text
+PASS: rejoined last talkgroup (Local) after restart
+PASS: [tcp] bot-to-bot audio works
+PASS: [tcp] current talker shows Dispatch
+PASS: [tcp] last talker shows Dispatch
+PASS: Bluetooth headset audio on, no headset: loudspeaker
+PASS: preset buttons shown
+PASS: alarm preset asks for confirmation
+PASS: custom message in history
+PASS: notice banner shows Dispatch
+PASS: notice banner shows the message
+PASS: plain message in history
+PASS: plain message is silent (no banner)
+PASS: preset notice sent
+PASS: preset alarm sent
+PASS: custom text message sent
+PASS: quick-message editor lists the buttons
+PASS: new quick message saved
+PASS: new quick message button on the Alerts tab
+PASS: microphone closed between transmissions

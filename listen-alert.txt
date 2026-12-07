@@ -1,0 +1,4 @@
+raw user state: {'session': 4, 'channel_id': 1, 'name': 'Monitor'}
+me: Monitor in Local {} codec opus: True
+heard: {}
+texts: ['<!--rmptt:alarm:v1;from=Unit%207;id=6a761b25--><b><span style="color:#e53935">🚨 ALERT:</span> Emergency — need immediate assistance</b>']
