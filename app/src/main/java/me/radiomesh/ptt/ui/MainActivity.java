@@ -450,6 +450,10 @@ public class MainActivity extends AppCompatActivity implements PttService.Listen
         ServerEntry entry = s == null ? null : s.getServerEntry();
 
         mToolbar.setTitle(entry != null ? entry.displayName() : getString(R.string.app_name));
+        // Volume keys control the stream the radio is playing on right now.
+        if (s != null) {
+            setVolumeControlStream(s.isVoiceCallAudio() ? AudioManager.STREAM_VOICE_CALL : AudioManager.STREAM_MUSIC);
+        }
         int stateText;
         int stateBg;
         switch (state) {

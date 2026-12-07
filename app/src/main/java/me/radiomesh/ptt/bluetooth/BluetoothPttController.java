@@ -90,6 +90,34 @@ public class BluetoothPttController implements BlePttClient.Listener {
 
         /** Switch capture/playback to voice-communication/voice-call (needed for headsets). */
         void setVoiceCallAudio(boolean on);
+
+        /** Whether the session currently plays/captures as a voice call. */
+        boolean isVoiceCallAudio();
+    }
+
+    /**
+     * True if a Bluetooth headset usable for calls is connected. Voice-call audio is only wanted
+     * then: without a headset Android plays voice-call audio through the earpiece, so the app
+     * uses normal (loudspeaker) audio instead.
+     */
+    public static boolean headsetAvailable(Context c) {
+        AudioManager am = (AudioManager) c.getSystemService(Context.AUDIO_SERVICE);
+        if (am == null) return false;
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                for (AudioDeviceInfo d : am.getAvailableCommunicationDevices()) {
+                    if (isHeadsetType(d.getType())) return true;
+                }
+                return false;
+            }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                for (AudioDeviceInfo d : am.getDevices(AudioManager.GET_DEVICES_INPUTS)) {
+                    if (isHeadsetType(d.getType())) return true;
+                }
+            }
+        } catch (RuntimeException ignored) {
+        }
+        return false;
     }
 
     private final Context mContext;
@@ -105,7 +133,6 @@ public class BluetoothPttController implements BlePttClient.Listener {
     private boolean mBlePressed; // shared pressed state for all external mic paths
     private Object mAudioDeviceCallback; // AudioDeviceCallback, API 23+
     private BroadcastReceiver mScoStateReceiver;
-    private boolean mVoiceCallAudio;
     private final java.util.Set<Integer> mTalkingSessions = new java.util.HashSet<>();
     private final Runnable mCloseIdleSco = this::closeOnDemandSco;
 
@@ -127,13 +154,33 @@ public class BluetoothPttController implements BlePttClient.Listener {
         updateMediaSession();
         updateBle();
         updateAutoSco();
+        syncCallAudio();
         maybeStartSco();
     }
 
+    /**
+     * Voice-call audio only while a Bluetooth headset can carry it: with "Use Bluetooth headset
+     * audio" on and a headset connected, or while the Bluetooth voice link is up. Otherwise
+     * normal audio, so sound comes out of the loudspeaker rather than the earpiece (Android's
+     * route for voice-call audio with no headset), e.g. when the speaker mic disconnects.
+     */
+    private void syncCallAudio() {
+        if (!mHost.isSessionConnected()) return;
+        boolean want = mRoutedToHeadset
+                || (mPrefs.getBoolean(PREF_AUTO_SCO, false) && findHeadset() != null);
+        if (want != mHost.isVoiceCallAudio()) {
+            Log.i(TAG, want ? "Bluetooth headset present: voice-call audio"
+                    : "No Bluetooth headset: audio back to the loudspeaker");
+            mHost.setVoiceCallAudio(want);
+        }
+    }
+
+    private final Runnable mSyncCallAudio = this::syncCallAudio;
+
     /** Server session ended. */
     public void onDisconnected() {
-        mVoiceCallAudio = false;
         mHandler.removeCallbacks(mCloseIdleSco);
+        mHandler.removeCallbacks(mSyncCallAudio);
         mTalkingSessions.clear();
         unregisterScoStateReceiver();
         releaseMediaSession();
@@ -225,7 +272,7 @@ public class BluetoothPttController implements BlePttClient.Listener {
 
     // ---- Automatic Bluetooth headset audio (SCO) ------------------------------------
 
-    private static boolean isHeadsetType(int type) {
+    static boolean isHeadsetType(int type) {
         return type == AudioDeviceInfo.TYPE_BLUETOOTH_SCO
                 || (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && type == AudioDeviceInfo.TYPE_BLE_HEADSET);
     }
@@ -388,41 +435,34 @@ public class BluetoothPttController implements BlePttClient.Listener {
             Log.w(TAG, e);
         }
         mRoutedToHeadset = true;
-        if (!mVoiceCallAudio) {
-            mVoiceCallAudio = true;
-            // Already voice-call audio when connected with "Use Bluetooth headset audio".
-            if (!mPrefs.getBoolean(PREF_AUTO_SCO, false)) {
-                mHost.setVoiceCallAudio(true);
-            }
-        }
+        syncCallAudio();
     }
 
     private void onScoDisconnected() {
-        if (!mRoutedToHeadset && !mVoiceCallAudio) return;
+        if (!mRoutedToHeadset && !mHost.isVoiceCallAudio()) return;
         Log.i(TAG, "Bluetooth voice link down");
         stopHeadsetRouting();
     }
 
     private void stopHeadsetRouting() {
-        // With "Use Bluetooth headset audio" on, the session keeps voice-call audio for its whole
-        // lifetime (set at connect), so leave it, and avoid an audio reload on every on-demand
-        // open/close. Only revert what the manual toggle switched.
-        if (mVoiceCallAudio && !mPrefs.getBoolean(PREF_AUTO_SCO, false)) {
-            mVoiceCallAudio = false;
-            if (mHost.isSessionConnected()) {
-                mHost.setVoiceCallAudio(false);
+        if (mRoutedToHeadset) {
+            mRoutedToHeadset = false;
+            try {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    mAudioManager.clearCommunicationDevice();
+                }
+                mAudioManager.setMode(AudioManager.MODE_NORMAL);
+            } catch (RuntimeException e) {
+                Log.w(TAG, e);
             }
         }
-        if (!mRoutedToHeadset) return;
-        mRoutedToHeadset = false;
-        try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                mAudioManager.clearCommunicationDevice();
-            }
-            mAudioManager.setMode(AudioManager.MODE_NORMAL);
-        } catch (RuntimeException e) {
-            Log.w(TAG, e);
-        }
+        // With "Use Bluetooth headset audio" and the headset still connected (on-demand link
+        // closing when idle) this keeps voice-call audio, avoiding an audio reload each time.
+        // Headset gone, or the manual link closed: back to the loudspeaker. The headset can
+        // linger in the device list for a moment after it disconnects, so check again shortly.
+        syncCallAudio();
+        mHandler.removeCallbacks(mSyncCallAudio);
+        mHandler.postDelayed(mSyncCallAudio, 1500);
     }
 
     private void updateAutoSco() {
@@ -437,7 +477,21 @@ public class BluetoothPttController implements BlePttClient.Listener {
                     for (AudioDeviceInfo d : added) {
                         if (isHeadsetType(d.getType())) {
                             // Give the headset a moment to finish connecting.
-                            mHandler.postDelayed(BluetoothPttController.this::maybeStartSco, 1500);
+                            mHandler.postDelayed(() -> {
+                                syncCallAudio();
+                                maybeStartSco();
+                            }, 1500);
+                            return;
+                        }
+                    }
+                }
+
+                @Override
+                public void onAudioDevicesRemoved(AudioDeviceInfo[] removed) {
+                    for (AudioDeviceInfo d : removed) {
+                        if (isHeadsetType(d.getType())) {
+                            Log.i(TAG, "Bluetooth headset disconnected");
+                            stopHeadsetRouting();
                             return;
                         }
                     }

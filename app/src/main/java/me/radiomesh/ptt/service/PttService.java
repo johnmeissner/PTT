@@ -198,8 +198,20 @@ public class PttService extends HumlaService implements SharedPreferences.OnShar
         }, "PttConnect").start();
     }
 
+    /** Voice-call audio requested by the last connect intent (the session starts with it). */
+    private static volatile boolean sConnectCallAudio;
+    private boolean mCallAudio;
+
+    /** True while radio audio plays as a voice call (through a Bluetooth headset). */
+    public boolean isVoiceCallAudio() {
+        return mCallAudio;
+    }
+
     private static Intent buildConnectIntent(Context c, ServerEntry entry, byte[] cert) {
-        boolean bt = Prefs.bool(c, Prefs.BT_AUTO_SCO, false);
+        // Voice-call audio only with a Bluetooth headset connected; otherwise Android would play
+        // it through the earpiece. The Bluetooth controller switches when one comes or goes.
+        boolean bt = Prefs.bool(c, Prefs.BT_AUTO_SCO, false) && BluetoothPttController.headsetAvailable(c);
+        sConnectCallAudio = bt;
         Intent i = new Intent(c, PttService.class);
         i.setAction(HumlaService.ACTION_CONNECT);
         i.putExtra(EXTRAS_SERVER, entry.toHumla(Prefs.username(c)));
@@ -929,6 +941,9 @@ public class PttService extends HumlaService implements SharedPreferences.OnShar
             mMain.post(() -> {
                 mLastError = null;
                 joinInitialTalkgroup();
+                mCallAudio = sConnectCallAudio;
+                Log.i(TAG, "Audio route: " + (mCallAudio ? "voice call (Bluetooth headset)" : "loudspeaker"));
+                mTones.setStream(mCallAudio ? AudioManager.STREAM_VOICE_CALL : AudioManager.STREAM_MUSIC);
                 mBluetooth.onConnected();
                 applyKeepalive();
                 notifyChanged();
@@ -1273,6 +1288,12 @@ public class PttService extends HumlaService implements SharedPreferences.OnShar
                 Log.w(TAG, "Could not switch audio for Bluetooth headset", e);
             }
             mTones.setStream(on ? AudioManager.STREAM_VOICE_CALL : AudioManager.STREAM_MUSIC);
+            mCallAudio = on;
+        }
+
+        @Override
+        public boolean isVoiceCallAudio() {
+            return mCallAudio;
         }
     };
 

@@ -5,6 +5,15 @@ notable changes by version line.
 
 ## Next build
 
+- Fixed (Android): with "Use Bluetooth headset audio" on, radio audio and tones
+  came out of the earpiece once the Bluetooth speaker mic/headset was
+  disconnected (or if the app connected without it). Audio now plays as a
+  voice call only while a Bluetooth headset is connected and switches to the
+  loudspeaker as soon as it disconnects, and back when it reconnects. The
+  volume keys follow.
+
+## 1.0.32 – 1.0.34
+
 - **Emergency alert from the Samsung Top key:** hold it for 2 seconds to send
   an emergency alarm to your talkgroup, even with the screen off (map the Top
   key to the app like the XCover key). Hold time, message and destination

@@ -244,15 +244,20 @@ grep -q "Emergency" "$OUT/listen-emergency.txt" && pass "emergency alarm text" |
 adb shell input keyevent KEYCODE_WAKEUP; sleep 1; adb shell wm dismiss-keyguard; sleep 2
 
 # Same over TCP only (rules out UDP being dropped by the emulator/Docker NAT in CI).
-adb shell am force-stop $PKG; sleep 1
+adb logcat -c; adb shell am force-stop $PKG; sleep 1
 adb pull $DIR/${PKG}_preferences.xml "$OUT/prefs-now.xml" >/dev/null
-sed -i 's#</map>#    <boolean name="forceTcp" value="true" />\n</map>#' "$OUT/prefs-now.xml"
+# Also "Use Bluetooth headset audio" with no headset connected: must still use the loudspeaker
+sed -i 's#</map>#    <boolean name="forceTcp" value="true" />\n    <boolean name="bt_auto_sco" value="true" />\n</map>#' "$OUT/prefs-now.xml"
 adb push "$OUT/prefs-now.xml" $DIR/${PKG}_preferences.xml >/dev/null
 adb shell "chown \$(stat -c %u:%g /data/data/$PKG) $DIR/*.xml && chmod 660 $DIR/*.xml && restorecon -R $DIR"
 adb shell am start -W -n $PKG/me.radiomesh.ptt.ui.MainActivity >/dev/null
 for i in $(seq 1 20); do sleep 2; dump tcp; grep -q "Online" "$OUT/tcp.xml" && break; done
 [ "$(idtext tcp lcdTalkgroup)" = "Local" ] && pass "rejoined last talkgroup (Local) after restart" || fail "after restart talkgroup is '$(idtext tcp lcdTalkgroup)'"
 rx_test tcp
+adb logcat -d > "$OUT/logcat-btaudio.txt"
+grep -q "Audio route: loudspeaker" "$OUT/logcat-btaudio.txt" && ! grep -q "Audio route: voice call" "$OUT/logcat-btaudio.txt" \
+  && pass "Bluetooth headset audio on, no headset: loudspeaker" || fail "no headset but audio routed as a voice call (earpiece)"
+adb shell dumpsys audio > "$OUT/dumpsys-audio.txt" 2>/dev/null || true
 
 # ---- Alerts tab: presets, custom message, receiving notices and plain messages ----
 python3 .github/scripts/mumble_bot.py listen Local 45 > "$OUT/listen-tab.txt" 2>&1 &
