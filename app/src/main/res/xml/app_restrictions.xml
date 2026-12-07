@@ -167,6 +167,30 @@
         android:description="@string/r_alert_duration_desc"
         android:defaultValue="10" />
     <restriction
+        android:key="emergency_key_hold"
+        android:restrictionType="integer"
+        android:title="@string/r_emergency_hold_title"
+        android:description="@string/r_emergency_hold_desc"
+        android:defaultValue="2" />
+    <restriction
+        android:key="emergency_key"
+        android:restrictionType="integer"
+        android:title="@string/r_emergency_key_title"
+        android:description="@string/r_emergency_key_desc"
+        android:defaultValue="1079" />
+    <restriction
+        android:key="emergency_key_text"
+        android:restrictionType="string"
+        android:title="@string/r_emergency_text_title"
+        android:description="@string/r_emergency_text_desc" />
+    <restriction
+        android:key="emergency_key_target"
+        android:restrictionType="choice"
+        android:title="@string/r_emergency_target_title"
+        android:entries="@array/r_emergency_target_entries"
+        android:entryValues="@array/r_emergency_target_values"
+        android:defaultValue="current" />
+    <restriction
         android:key="alert_buttons"
         android:restrictionType="bundle_array"
         android:title="@string/r_alert_buttons_title"

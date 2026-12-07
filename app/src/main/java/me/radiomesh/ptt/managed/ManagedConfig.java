@@ -117,6 +117,10 @@ public final class ManagedConfig {
         bool(Prefs.ALERTS_TAB);
         bool(Prefs.ALERT_FREE_TEXT);
         choice(Prefs.ALERT_FREE_TEXT_LEVEL, "choose", "alarm", "notice", "text");
+        integer(Prefs.EMERGENCY_KEY, -1, 65535, false);
+        integer(Prefs.EMERGENCY_HOLD, 0, 10, true);
+        text(Prefs.EMERGENCY_TEXT);
+        choice(Prefs.EMERGENCY_TARGET, "current", "all");
         bool(Prefs.HALF_DUPLEX);
         integer(Prefs.INPUT_BITRATE, 8000, 96000, true);
         choice(Prefs.FRAMES_PER_PACKET, "1", "2", "4", "6");

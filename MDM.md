@@ -124,6 +124,10 @@ Custom messages always go to the talkgroup the user is on.
 | `alert_enabled` | bool | `true` | Show the hold-to-alert button on the Radio tab. |
 | `alert_sound` | bool | `true` | Play the alarm/chime for incoming alerts and notices. |
 | `alert_vibrate` | bool | `true` | Vibrate for incoming alerts and notices. |
+| `emergency_key_hold` | integer | `2` | Hold the emergency key this many seconds to send an emergency alarm (0 = off). A shorter press does nothing. |
+| `emergency_key` | integer | `1079` | Key code of the emergency key: Samsung XCover Top key by default, `-1` = none. Ignored if it is also the `talkKey`. |
+| `emergency_key_text` | string | *(empty)* | Message the emergency key sends; empty = "Emergency — need immediate assistance". |
+| `emergency_key_target` | choice | `current` | `current` (talkgroup the user is on) or `all` (every channel on the server). |
 | `alert_duration` | integer | `10` | Alarm length in seconds (1–120). The banner stays until dismissed. |
 
 ### Bluetooth speaker mics and PTT buttons
@@ -261,7 +265,12 @@ app in the background, map the key to the app:
 - **On the phone:** Settings → Advanced features → XCover key → turn on
   *Control XCover key with app* and pick **PTT (Managed)** / **PTT (User)**.
   The app then receives Samsung's `HARD_KEY_REPORT` broadcast for the key
-  (1015 always means PTT; the Top key, 1079, only if it is the `talkKey`).
+  (1015 always means PTT).
+- **Top key = emergency:** also map the **Top key** to the app the same way.
+  Holding it for 2 s (`emergency_key_hold`) sends an emergency alarm (siren on
+  the other radios), with the screen off too; the phone vibrates/chimes to
+  confirm, or plays the "denied" tone if it couldn't send (offline, or another
+  alarm in the last 5 s). Set `talkKey` to 1079 instead to make it a PTT key.
 - **With Knox Service Plugin (managed key mapping):** set the package name to
   `me.radiomesh.ptt.mdm`, *Use Samsung Intent* = true, or custom intents
   `me.radiomesh.ptt.action.PTT_PRESS` / `me.radiomesh.ptt.action.PTT_RELEASE`.

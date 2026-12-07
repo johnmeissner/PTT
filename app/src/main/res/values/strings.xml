@@ -103,6 +103,23 @@
     <string name="prefKeepScreenOn">Keep screen on while connected</string>
     <string name="prefStartOnBoot">Start at boot</string>
     <string name="prefStartOnBootSum">Open the app after the phone starts or the app updates</string>
+    <string name="prefEmergencyHold">Emergency alert: hold the Top key</string>
+    <string name="prefEmergencyTextHint">Leave empty for "Emergency — need immediate assistance".</string>
+    <string name="emergencyKeySent">Emergency alert sent</string>
+    <string-array name="emergencyHoldEntries">
+        <item>Off</item>
+        <item>1 second</item>
+        <item>2 seconds</item>
+        <item>3 seconds</item>
+        <item>5 seconds</item>
+    </string-array>
+    <string-array name="emergencyHoldValues" translatable="false">
+        <item>0</item>
+        <item>1</item>
+        <item>2</item>
+        <item>3</item>
+        <item>5</item>
+    </string-array>
     <string name="prefKeepalive">Keepalive with screen off</string>
     <string-array name="keepaliveEntries">
         <item>Every 5 s, TCP + UDP (most battery)</item>

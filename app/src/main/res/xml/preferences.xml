@@ -97,6 +97,27 @@
             android:title="@string/prefAlertDuration"
             app:iconSpaceReserved="false"
             app:useSimpleSummaryProvider="true" />
+        <ListPreference
+            android:defaultValue="2"
+            android:entries="@array/emergencyHoldEntries"
+            android:entryValues="@array/emergencyHoldValues"
+            android:key="emergency_key_hold"
+            android:title="@string/prefEmergencyHold"
+            app:iconSpaceReserved="false"
+            app:useSimpleSummaryProvider="true" />
+        <ListPreference
+            android:defaultValue="current"
+            android:entries="@array/r_emergency_target_entries"
+            android:entryValues="@array/r_emergency_target_values"
+            android:key="emergency_key_target"
+            android:title="@string/r_emergency_target_title"
+            app:iconSpaceReserved="false"
+            app:useSimpleSummaryProvider="true" />
+        <EditTextPreference
+            android:key="emergency_key_text"
+            android:title="@string/r_emergency_text_title"
+            android:dialogMessage="@string/prefEmergencyTextHint"
+            app:iconSpaceReserved="false" />
         <SwitchPreferenceCompat
             android:defaultValue="true"
             android:key="alerts_tab"

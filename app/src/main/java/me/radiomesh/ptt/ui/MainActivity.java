@@ -678,6 +678,14 @@ public class MainActivity extends AppCompatActivity implements PttService.Listen
 
     @Override
     public boolean dispatchKeyEvent(KeyEvent event) {
+        if (mService != null && PttService.isEmergencyKey(this, event.getKeyCode())) {
+            if (event.getAction() == KeyEvent.ACTION_DOWN && event.getRepeatCount() == 0) {
+                mService.emergencyKey(true);
+            } else if (event.getAction() == KeyEvent.ACTION_UP) {
+                mService.emergencyKey(false);
+            }
+            return true;
+        }
         int key = Prefs.integer(this, Prefs.TALK_KEY, -1);
         if (key > 0 && event.getKeyCode() == key && mService != null) {
             if (event.getAction() == KeyEvent.ACTION_DOWN && event.getRepeatCount() == 0) {

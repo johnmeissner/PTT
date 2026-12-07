@@ -386,6 +386,7 @@ public class PttService extends HumlaService implements SharedPreferences.OnShar
     @Override
     public void onDestroy() {
         if (sRunning == this) sRunning = null;
+        mMain.removeCallbacks(mEmergencyFire);
         try {
             unregisterReceiver(mRestrictionsReceiver);
         } catch (IllegalArgumentException ignored) {
@@ -839,6 +840,52 @@ public class PttService extends HumlaService implements SharedPreferences.OnShar
         mHardKeyAt = now;
         if (down) pttDown();
         else pttUp();
+    }
+
+    // ------------------------------------------------------------------ emergency key
+
+    private boolean mEmergencyDown;
+    private long mEmergencyAt;
+    private final Runnable mEmergencyFire = this::fireEmergencyKey;
+
+    /** True if {@code keyCode} is the emergency key (long press = emergency alarm) and it's on. */
+    public static boolean isEmergencyKey(Context c, int keyCode) {
+        int key = Prefs.integer(c, Prefs.EMERGENCY_KEY, Prefs.EMERGENCY_KEY_DEFAULT);
+        return key > 0 && keyCode == key && keyCode != Prefs.integer(c, Prefs.TALK_KEY, -1)
+                && Prefs.integer(c, Prefs.EMERGENCY_HOLD, Prefs.EMERGENCY_HOLD_DEFAULT) > 0;
+    }
+
+    /**
+     * Emergency key pressed/released (Samsung Top key by default). Held for
+     * {@link Prefs#EMERGENCY_HOLD} seconds it sends an emergency alarm; a shorter press does
+     * nothing. Repeats within 400 ms (key event + broadcast for the same press) count once.
+     */
+    public void emergencyKey(boolean down) {
+        long now = android.os.SystemClock.uptimeMillis();
+        if (down == mEmergencyDown && now - mEmergencyAt < 400) return;
+        mEmergencyDown = down;
+        mEmergencyAt = now;
+        mMain.removeCallbacks(mEmergencyFire);
+        if (!down) return;
+        int hold = Prefs.integer(this, Prefs.EMERGENCY_HOLD, Prefs.EMERGENCY_HOLD_DEFAULT);
+        if (hold <= 0) return;
+        Log.i(TAG, "Emergency key held, alert in " + hold + " s");
+        mMain.postDelayed(mEmergencyFire, hold * 1000L);
+    }
+
+    private void fireEmergencyKey() {
+        String text = Prefs.string(this, Prefs.EMERGENCY_TEXT, "");
+        if (text == null || text.trim().isEmpty()) text = getString(R.string.alertDefEmergencyText);
+        String target = "all".equals(Prefs.string(this, Prefs.EMERGENCY_TARGET, "current"))
+                ? AlertButton.TARGET_ALL : AlertButton.TARGET_CURRENT;
+        AlertResult r = sendAlert(text.trim(), AlertMessage.Level.ALARM, target);
+        Log.i(TAG, "Emergency key: " + r);
+        if (r == AlertResult.SENT) {
+            mMain.post(() -> android.widget.Toast.makeText(this, R.string.emergencyKeySent,
+                    android.widget.Toast.LENGTH_SHORT).show());
+        } else {
+            mTones.denied();
+        }
     }
 
     /** PTT pressed (screen button, hardware key, Bluetooth mic). */

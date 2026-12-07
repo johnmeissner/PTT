@@ -76,6 +76,21 @@
     <string name="r_alert_vibrate_title">Vibrate for incoming alerts</string>
     <string name="r_alert_duration_title">Alarm length (seconds)</string>
     <string name="r_alert_duration_desc">1 to 120.</string>
+    <string name="r_emergency_hold_title">Emergency key: hold time (seconds)</string>
+    <string name="r_emergency_hold_desc">Holding the emergency key this long sends an emergency alarm. 0 = off. Default 2.</string>
+    <string name="r_emergency_key_title">Emergency key code</string>
+    <string name="r_emergency_key_desc">Key code of the emergency key. Default 1079 (Samsung XCover Top key). -1 = none.</string>
+    <string name="r_emergency_text_title">Emergency key message</string>
+    <string name="r_emergency_text_desc">Text sent by the emergency key. Empty = "Emergency — need immediate assistance".</string>
+    <string name="r_emergency_target_title">Emergency key sends to</string>
+    <string-array name="r_emergency_target_entries">
+        <item>Talkgroup the user is on</item>
+        <item>All channels on the server</item>
+    </string-array>
+    <string-array name="r_emergency_target_values" translatable="false">
+        <item>current</item>
+        <item>all</item>
+    </string-array>
     <string name="r_alert_buttons_title">Alert message buttons</string>
     <string name="r_alert_buttons_desc">Preset buttons on the Alerts tab. If set (even empty), replaces the built-in buttons.</string>
     <string name="r_alert_button_title">Button</string>

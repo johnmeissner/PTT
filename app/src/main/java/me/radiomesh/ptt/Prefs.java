@@ -58,6 +58,16 @@ public final class Prefs {
     public static final String ALERT_FREE_TEXT = "alert_free_text";
     /** Level for custom messages: choose (user picks), alarm, notice or text. */
     public static final String ALERT_FREE_TEXT_LEVEL = "alert_free_text_level";
+    /** Key whose long press sends an emergency alarm (default Samsung Top key 1079; -1 = none). */
+    public static final String EMERGENCY_KEY = "emergency_key";
+    public static final int EMERGENCY_KEY_DEFAULT = 1079;
+    /** Seconds the emergency key must be held; 0 = off. */
+    public static final String EMERGENCY_HOLD = "emergency_key_hold";
+    public static final int EMERGENCY_HOLD_DEFAULT = 2;
+    /** Emergency key message; empty = the built-in emergency text. */
+    public static final String EMERGENCY_TEXT = "emergency_key_text";
+    /** "current" (talkgroup you're on) or "all" (every channel). */
+    public static final String EMERGENCY_TARGET = "emergency_key_target";
     // Audio
     public static final String HALF_DUPLEX = "half_duplex";
     public static final String INPUT_BITRATE = "input_bitrate";

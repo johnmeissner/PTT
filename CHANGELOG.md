@@ -5,6 +5,15 @@ notable changes by version line.
 
 ## Next build
 
+- **Emergency alert from the Samsung Top key:** hold it for 2 seconds to send
+  an emergency alarm to your talkgroup, even with the screen off (map the Top
+  key to the app like the XCover key). Hold time, message and destination
+  (talkgroup or all channels) in Settings → Alerts or MDM
+  (`emergency_key_hold`, `emergency_key_text`, `emergency_key_target`,
+  `emergency_key`).
+
+## 1.0.31
+
 - Fixed (Android): a talk key above 1000, such as the Samsung XCover key
   (1015), was reset to 1000 every time the app synced its settings.
 - **Samsung XCover key works in the background:** map it under Settings →

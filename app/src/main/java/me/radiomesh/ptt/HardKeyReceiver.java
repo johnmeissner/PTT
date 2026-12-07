@@ -38,15 +38,20 @@ public class HardKeyReceiver extends BroadcastReceiver {
         if (intent == null || !SAMSUNG_REPORT.equals(intent.getAction())) return;
         int code = intent.getIntExtra(EXTRA_KEY_CODE, -1);
         int type = intent.getIntExtra(EXTRA_REPORT_TYPE, intent.getIntExtra(EXTRA_REPORT_TYPE_NEW, -1));
+        if (type != 1 && type != 2) return;
+        boolean down = type == 1;
         int talkKey = Prefs.integer(context, Prefs.TALK_KEY, -1);
-        // The user mapped this key to the app on purpose; the XCover key is the PTT key, and
-        // any other key (e.g. Top key 1079) counts only if it's the chosen talk key.
-        if (code != KEYCODE_XCOVER && code != talkKey) {
+        // The user mapped this key to the app on purpose. The talk key and the XCover key are
+        // PTT; the emergency key (Top key 1079 by default) sends an emergency alarm when held.
+        if (code == talkKey || (code == KEYCODE_XCOVER && !PttService.isEmergencyKey(context, code))) {
+            deliver(down);
+        } else if (PttService.isEmergencyKey(context, code)) {
+            PttService s = PttService.running();
+            if (s != null) s.emergencyKey(down);
+            else Log.i(TAG, "Emergency key but the service isn't running");
+        } else {
             Log.i(TAG, "Ignoring Samsung hard key " + code);
-            return;
         }
-        if (type == 1) deliver(true);
-        else if (type == 2) deliver(false);
     }
 
     static void deliver(boolean down) {
